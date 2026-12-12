@@ -166,7 +166,9 @@
       .month-title-btn .roc { display: none; }
       .icon-btn { width: 30px; height: 32px; font-size: 16.5px; }
       .month-title-btn { font-size: 17px; padding: 4px 3px; }
+      #themeBtn { display: none; }   /* 手機太擠：深淺色改到「⋯」選單 */
     }
+    .calc-wrap .btn-row { margin-top: 4px; }
     .top-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
     .font-ctrl {
       display: inline-flex; align-items: center; gap: 4px;
@@ -764,6 +766,22 @@
     }
     .android-banner.show { display: flex; }
     .android-banner img { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; }
+    /* CALC_V1 台斤試算 */
+    .calc-wrap { flex: 1; overflow-y: auto; padding: calc(12px + var(--safe-top)) 16px calc(24px + var(--safe-bottom)); }
+    .calc-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .calc-top .sheet-title { flex: 1; font-size: 22px; }
+    .calc-back { border: none; background: var(--bg); color: var(--text); border-radius: 999px; padding: 10px 14px; font-size: 17px; font-weight: 800; cursor: pointer; }
+    .calc-box { border: 2px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; background: var(--surface); }
+    .calc-box.auto { border-color: #2E9E5B; background: #EAF7EF; }
+    [data-theme="dark"] .calc-box.auto { background: #163323; }
+    .calc-lbl { font-size: 18px; font-weight: 900; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .calc-lbl small { font-size: 14px; color: #2E9E5B; font-weight: 900; }
+    .calc-row { display: flex; align-items: center; gap: 8px; }
+    .calc-row input { flex: 1; min-width: 0; font-size: 30px; font-weight: 900; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); text-align: right; }
+    .calc-row span { font-size: 22px; font-weight: 900; white-space: nowrap; }
+    .calc-sub { font-size: 15px; color: var(--text-sub); margin-top: 6px; min-height: 1.2em; }
+    .calc-tip { font-size: 15px; color: var(--text-sub); line-height: 1.6; margin: 4px 2px 12px; }
+    .calc-warn { color: #C0271F; font-weight: 800; }
     /* REMIND_V1 每日提醒條 */
     .remind-strip { display: none; align-items: center; gap: 8px; background: #FFF4D6; color: #5A3B00; border-bottom: 2px solid #F0C24B; padding: 9px 10px; font-size: var(--fs-ui-sub); font-weight: 800; flex-shrink: 0; cursor: pointer; }
     .remind-strip.show { display: flex; }
@@ -800,6 +818,7 @@
       <button class="icon-btn" type="button" id="viewBtn" title="切換月曆／清單" onclick="toggleView()">📋</button>
       <button class="icon-btn" type="button" id="themeBtn" title="深淺色模式" onclick="toggleTheme()">🌙</button>
       <button class="icon-btn" type="button" id="ttsBtn" title="語音朗讀開關" onclick="toggleTTS()">🔊</button>
+      <button class="icon-btn" type="button" id="calcBtn" title="台斤試算" onclick="openCalc()">🧮</button>
       <button class="icon-btn" type="button" title="更多功能" onclick="openMenu()">⋯</button>
     </div>
   </header>
@@ -2007,6 +2026,8 @@ function isPureQueryRemainder(rem) {
 function handleCommand(rawText) {
   const text = (rawText || '').trim();
   if (!text) return;
+  if (/(台斤|試算|計算機|算價錢|算單價)/.test(text)) { openCalc(); return; }
+  if (handleClosureQuery(text)) return;   // CLOSURE_Q_V1
   if (handleFind(text)) return;   // MC_V1: 「幫我找蕭家道12月5日買了什麼」
 
   const hasExplicitNoteKw = /(?:備註|記一下|記錄|記事|提醒)/.test(text);
@@ -2283,6 +2304,8 @@ function openMenu() {
     <button class="menu-item" type="button" onclick="openWeekSheet()"><span>📅 這週叫貨說明</span><small>${state.remindWeekly === false ? '週一不自動跳出' : '週一自動跳出'} ›</small></button>
     <button class="menu-item" type="button" onclick="state.remindWeekly = state.remindWeekly === false;saveState();openMenu()"><span>${state.remindWeekly === false ? '🔔 打開「週一自動跳出」' : '🔕 關掉「週一自動跳出」'}</span><small>›</small></button>
     <div class="menu-sec">其他</div>
+    <button class="menu-item" type="button" onclick="toggleTheme();openMenu()"><span>${state.theme === 'dark' ? '☀️ 改成淺色' : '🌙 改成深色（晚上不刺眼）'}</span><small>›</small></button>
+    <button class="menu-item" type="button" onclick="openCalc()"><span>🧮 台斤試算（重量、單價、總價）</span><small>›</small></button>
     <button class="menu-item" type="button" onclick="openVocab()"><span>🔤 常用名字／品項（語音自動校正）</span><small>${allVocab().length} 個 ›</small></button>
     <button class="menu-item" type="button" onclick="openInstallGuide()"><span>📲 加到手機主畫面教學</span><small>›</small></button>
 
@@ -2527,9 +2550,9 @@ function renderList(flashDateStr) {
    MC_V1: FIND (語音／文字找紀錄)
    例：「幫我找蕭家道12月5日買了什麼」「蕭家道最近買了什麼」「12月5日有什麼」
    ========================================================= */
-const FIND_VERB = /(找|查|搜|翻一下|看一下|看看)/;
+const FIND_VERB = /(找|查|搜|翻一下|看一下|看看|訂單)/;
 const FIND_ASK = /(買|訂|要|叫|拿|記|寫)(了|過)?(些)?(什麼|甚麼|啥|多少|幾)|什麼時候|哪一?天|哪幾天|幾號|上次|上一次|最近|有什麼|有啥|有哪些|記了什麼/;
-const FIND_FILLER = /(請|幫我|幫忙|麻煩|可以|能不能|找一下|找找|找|查一下|查查|查詢|查|搜尋|搜|翻一下|看一下|看看|一下|紀錄|記錄|備註|那天|當天|那一天|時候|什麼|甚麼|啥|東西|多少|幾號|幾|哪一天|哪天|哪幾天|哪些|上一次|上次|最近|有沒有|沒有|有|買了|買過|買|訂了|訂過|訂|要了|要過|要|叫了|叫過|叫|拿了|拿過|拿|記了|寫了|誰|是|的|了|過|些|嗎|呢|啊|吧|喔|哦|？|\?|，|,|。|！|!|、|\s)/g;
+const FIND_FILLER = /(訂單|訂購|所有的|所有|全部的|全部|請|幫我|幫忙|麻煩|可以|能不能|找一下|找找|找|查一下|查查|查詢|查|搜尋|搜|翻一下|看一下|看看|一下|紀錄|記錄|備註|那天|當天|那一天|時候|什麼|甚麼|啥|東西|多少|幾號|幾|哪一天|哪天|哪幾天|哪些|上一次|上次|最近|有沒有|沒有|有|買了|買過|買|訂了|訂過|訂|要了|要過|要|叫了|叫過|叫|拿了|拿過|拿|記了|寫了|誰|是|的|了|過|些|嗎|呢|啊|吧|喔|哦|？|\?|，|,|。|！|!|、|\s)/g;
 // 語音常聽錯的同音字（左邊都當成同一個字比對）
 const SOUND_ALIKE = ['蕭肖小筱孝曉', '家佳加嘉傢', '道到導稻悼', '陳程成誠城', '林琳霖鄰', '張章彰', '黃煌皇凰', '王汪旺', '李里理裡禮', '吳武伍午', '劉留柳流', '許徐', '鄭正政證', '謝蟹', '蔡菜才財', '楊陽洋羊', '雞機基', '蔥聰匆', '肉入', '先仙鮮', '生升聲', '姨移宜', '豬朱珠諸', '腳角餃', '魚于余俞瑜', '蝦瞎', '蛋但淡', '油尤由', '糖唐堂湯', '醬將江姜薑', '蒜算', '瓜刮', '豆逗', '麵面', '粉份分', '闆板版'];
 const SOUND_MAP = (() => { const m = {}; SOUND_ALIKE.forEach(g => [...g].forEach(ch => { m[ch] = g[0]; })); return m; })();
@@ -2715,6 +2738,65 @@ function showFindResults(head, items, kw, heard, speakText) {
 function speakItems(items) {
   return items.slice(0, 3).map(x => { const i = getDayInfo(x.ds); return `${i.m}月${i.d}日，${x.line}`; }).join('。');
 }
+// CLOSURE_Q_V1：「這個月的休市時間」「豬肉的休市時間」「1月哪幾天公休」→ 列出公休日
+function parseWeekRange(text) {
+  const m = text.match(/(這|本|下)(?:個)?(?:禮拜|星期|週|周)(?![一二三四五六日天])/);
+  if (!m) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  t.setDate(t.getDate() - ((t.getDay() + 6) % 7) + (m[1] === '下' ? 7 : 0));
+  const e = new Date(t); e.setDate(e.getDate() + 6);
+  return { from: dateStrOf(t), to: dateStrOf(e), matchText: m[0], label: m[1] === '下' ? '下週' : '這週' };
+}
+function handleClosureQuery(text) {
+  if (!/(休市|公休|休假|休息|沒開|不開|放假)/.test(text)) return false;
+  if (parseMonthDay(text)) return false;                       // 「12月5號有休假嗎」交給原本的單日查詢
+  if (!parseWeekRange(text) && parseRelNoteDate(text)) return false;   // 「明天有休市嗎」也是單日
+  let dr = parseWeekRange(text) || parseFindDate(text);
+  if (dr && dr.from === dr.to) return false;
+  if (!dr) {
+    const s0 = todayDs(); const e = new Date(); e.setDate(e.getDate() + 29);
+    dr = { from: s0, to: dateStrOf(e), label: '接下來 30 天' };
+  }
+  const pork = /(豬肉|肉攤|豬)/.test(text);
+  const both = pork && /(市場|菜市)/.test(text);
+  const days = [];
+  const [fy, fm, fd] = dr.from.split('-').map(Number);
+  for (let dt = new Date(fy, fm - 1, fd); dateStrOf(dt) <= dr.to; dt.setDate(dt.getDate() + 1)) {
+    const ds = dateStrOf(dt);
+    if (!inRange(ds)) continue;
+    const info = getDayInfo(ds);
+    const hit = both ? (info.mktOff || info.porkOff) : (pork ? info.porkOff : info.mktOff);
+    if (hit) days.push(info);
+  }
+  const what = both ? '市場和豬肉攤' : (pork ? '豬肉攤' : '市場');
+  const anyData = inRange(dr.from) || inRange(dr.to);
+  if (!anyData) {
+    showToast('📅 沒有資料', `行事曆目前只有 2026/12～2027/12 的資料。`, '', '', 5000);
+    return true;
+  }
+  const rows = days.map(i => {
+    const tags = [];
+    if (i.mktOff && (!pork || both)) tags.push(`🚫 市場${i.mktReason ? '（' + escapeHtml(i.mktReason) + '）' : ''}`);
+    if (i.porkOff && pork) tags.push('🐷 豬肉攤');
+    if (i.mktOff && pork && !both) tags.push('（市場也休）');
+    return `<div class="find-item" onclick="closeSheet();jumpToDate('${i.dateStr}',true)">
+      <div class="fd">${i.m}/${i.d}（${WEEKDAYS[i.wd]}）</div><div class="fl">${tags.join('　')}</div></div>`;
+  }).join('');
+  const sayDays = days.map(i => `${i.m}月${i.d}日星期${WEEKDAYS[i.wd]}`).join('、');
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">📅 ${what}公休</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <div class="find-heard">聽到：「${escapeHtml(text)}」</div>
+    <div class="find-head">${dr.label}${what}休 <b>${days.length}</b> 天${days.length ? '：' : '，天天有開 ✅'}</div>
+    <div class="search-list">${rows}</div>
+    ${pork ? '' : '<div class="find-heard">想看豬肉攤：說「豬肉的休市時間」。</div>'}
+  `, false);
+  speak(days.length ? `${dr.label}${what}休${days.length}天：${sayDays}。` : `${dr.label}${what}天天有開。`);
+  return true;
+}
+
 function handleFind(text) {
   const isFind = FIND_VERB.test(text) || FIND_ASK.test(text);
   if (!isFind) return false;
@@ -2921,6 +3003,77 @@ function calBack() {
   return false;
 }
 
+/* CALC_V1：台斤試算。1 台斤 = 600 公克 = 16 兩。單價、重量算到小數 1 位無條件進位；總價無條件進位到整數元 */
+const calc = { order: [], auto: null };   // 最近輸入的欄位：'w' 重量、'p' 單價、't' 總價
+function ceilTo(x, d) { const f = Math.pow(10, d); return Math.ceil(Number((x * f).toFixed(6))) / f; }
+function calcNum(id) { const v = String(document.getElementById(id).value || '').replace(/[^\d.]/g, ''); return v === '' ? NaN : Number(v); }
+function calcWeight() {
+  const j = calcNum('cJin'), l = calcNum('cLiang');
+  if (isNaN(j) && isNaN(l)) return NaN;
+  return (isNaN(j) ? 0 : j) + (isNaN(l) ? 0 : l) / 16;
+}
+function openCalc() {
+  closeSheet(); hideToast();
+  calc.order = []; calc.auto = null;
+  openSheet(`<div class="calc-wrap">
+    <div class="calc-top"><button class="calc-back" type="button" onclick="closeSheet()">← 回行事曆</button><div class="sheet-title">🧮 台斤試算</div></div>
+    <div class="calc-tip">任意填兩格，第三格自動算。1 台斤 = 600 公克 = 16 兩。</div>
+    <div class="calc-box" id="cBoxW"><div class="calc-lbl">⚖️ 重量 <small id="cTagW"></small></div>
+      <div class="calc-row"><input id="cJin" inputmode="decimal" placeholder="0" oninput="calcInput('w')"><span>斤</span><input id="cLiang" inputmode="decimal" placeholder="0" oninput="calcInput('w')"><span>兩</span></div>
+      <div class="calc-sub" id="cSubW"></div></div>
+    <div class="calc-box" id="cBoxP"><div class="calc-lbl">🏷️ 單價（每台斤） <small id="cTagP"></small></div>
+      <div class="calc-row"><input id="cPrice" inputmode="decimal" placeholder="0" oninput="calcInput('p')"><span>元／斤</span></div>
+      <div class="calc-sub" id="cSubP"></div></div>
+    <div class="calc-box" id="cBoxT"><div class="calc-lbl">💰 總價 <small id="cTagT"></small></div>
+      <div class="calc-row"><input id="cTotal" inputmode="decimal" placeholder="0" oninput="calcInput('t')"><span>元</span></div>
+      <div class="calc-sub" id="cSubT"></div></div>
+    <div class="btn-row"><button class="btn-full btn-secondary" type="button" onclick="openCalc()">🧹 清除重來</button><button class="btn-full btn-primary" type="button" onclick="closeSheet()">完成</button></div>
+  </div>`, true);
+}
+function calcInput(f) {
+  calc.order = calc.order.filter(x => x !== f); calc.order.push(f);
+  calcRun();
+}
+function calcSet(id, v) { document.getElementById(id).value = v; }
+function calcRun() {
+  const box = { w: 'cBoxW', p: 'cBoxP', t: 'cBoxT' }, tag = { w: 'cTagW', p: 'cTagP', t: 'cTagT' };
+  ['w', 'p', 't'].forEach(k => { document.getElementById(box[k]).classList.remove('auto'); document.getElementById(tag[k]).textContent = ''; });
+  ['cSubW', 'cSubP', 'cSubT'].forEach(id => document.getElementById(id).textContent = '');
+  const liang = calcNum('cLiang');
+  if (!isNaN(liang) && liang >= 16) document.getElementById('cSubW').innerHTML = '<span class="calc-warn">兩要小於 16（16 兩就是 1 斤）</span>';
+  const filled = k => k === 'w' ? !isNaN(calcWeight()) && calcWeight() > 0 : !isNaN(calcNum(k === 'p' ? 'cPrice' : 'cTotal')) && calcNum(k === 'p' ? 'cPrice' : 'cTotal') > 0;
+  const recent = calc.order.filter(filled).slice(-2);
+  const w = calcWeight();
+  if (!isNaN(w) && w > 0 && !(liang >= 16)) document.getElementById('cSubW').textContent = `= ${+w.toFixed(4)} 斤 ≈ ${(w * 0.6).toFixed(2)} 公斤`;
+  if (recent.length < 2) {
+    // 少於兩格：把上次自動算出來的那格清掉，免得留著舊答案
+    if (calc.auto === 'p') calcSet('cPrice', ''); else if (calc.auto === 't') calcSet('cTotal', ''); else if (calc.auto === 'w') { calcSet('cJin', ''); calcSet('cLiang', ''); }
+    calc.auto = null;
+    return;
+  }
+  const target = ['w', 'p', 't'].find(k => !recent.includes(k));
+  const P = calcNum('cPrice'), T = calcNum('cTotal');
+  if (target === 'p') {
+    const raw = T / w, v = ceilTo(raw, 1);
+    calcSet('cPrice', v.toFixed(1));
+    document.getElementById('cSubP').textContent = `${T} ÷ ${+w.toFixed(4)} 斤 = ${+raw.toFixed(3)} → 無條件進位 ${v.toFixed(1)} 元`;
+  } else if (target === 't') {
+    const raw = w * P, v = Math.ceil(Number(raw.toFixed(6)));
+    calcSet('cTotal', String(v));
+    document.getElementById('cSubT').textContent = `${+w.toFixed(4)} 斤 × ${P} 元 = ${+raw.toFixed(3)} → 無條件進位 ${v} 元`;
+  } else {
+    const raw = T / P;
+    let jin = Math.floor(Number(raw.toFixed(6))), liangV = ceilTo((raw - jin) * 16, 1);
+    if (liangV >= 16) { jin += 1; liangV = 0; }
+    calcSet('cJin', String(jin)); calcSet('cLiang', liangV ? String(+liangV.toFixed(1)) : '0');
+    document.getElementById('cSubW').textContent = `${T} ÷ ${P} 元 = ${+raw.toFixed(3)} 斤 ≈ ${(raw * 0.6).toFixed(2)} 公斤`;
+  }
+  calc.auto = target;
+  calc.order = calc.order.filter(x => x !== target);   // 自動算出的那格不算「你輸入的」
+  document.getElementById(box[target]).classList.add('auto');
+  document.getElementById(tag[target]).textContent = '✅ 自動算出';
+}
+
 /* REMIND_V1：每日提醒（只在打開 App 時顯示，不用網路） */
 const REMIND_DEFAULT_HOUR = 15;
 function remindHour() { const h = state.remindHour; return h === 'off' ? 'off' : (Number.isInteger(h) ? h : REMIND_DEFAULT_HOUR); }
@@ -3029,9 +3182,9 @@ function openRemindSheet() {
     <div style="font-size:var(--fs-ui-sub);color:var(--text-sub);margin-bottom:8px">市場以隔天叫貨為準。點任何一天可以看、可以改備註。</div>
     ${list.map((ds, i) => rmDayCard(ds, words[i])).join('') || '<div class="rm-note">這段日期還沒有行事曆資料。</div>'}
     <div class="btn-row">
-      <button class="btn" type="button" onclick="speak(window._rmSpeak)">🔊 唸給我聽</button>
-      ${isMonday() ? '<button class="btn" type="button" onclick="openWeekSheet()">📅 本週說明</button>' : ''}
-      <button class="btn btn-primary" type="button" onclick="closeSheet()">知道了</button>
+      <button class="btn-full btn-secondary" type="button" onclick="speak(window._rmSpeak)">🔊 唸給我聽</button>
+      ${isMonday() ? '<button class="btn-full btn-secondary" type="button" onclick="openWeekSheet()">📅 本週說明</button>' : ''}
+      <button class="btn-full btn-primary" type="button" onclick="closeSheet()">知道了</button>
     </div>
   `, false);
 }
@@ -3065,8 +3218,8 @@ function openWeekSheet() {
     <div class="rm-day" style="cursor:default">${head.map(h => `<div class="rm-h">${h}</div>`).join('')}<div class="rm-note">市場以隔天叫貨為準，⚠️ 那天記得多叫。</div></div>
     ${valid.map(ds => rmDayCard(ds, ds === todayStr ? '今天' : '')).join('') || '<div class="rm-note">這段日期還沒有行事曆資料。</div>'}
     <div class="btn-row">
-      <button class="btn" type="button" onclick="speak(window._rmSpeak)">🔊 唸給我聽</button>
-      <button class="btn btn-primary" type="button" onclick="closeSheet()">知道了</button>
+      <button class="btn-full btn-secondary" type="button" onclick="speak(window._rmSpeak)">🔊 唸給我聽</button>
+      <button class="btn-full btn-primary" type="button" onclick="closeSheet()">知道了</button>
     </div>
   `, false);
 }
