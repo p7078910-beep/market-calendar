@@ -2722,9 +2722,53 @@ function allVocab() {
   return [...new Set([...customVocab(), ...learnedVocab()])].sort((a, b) => [...b].length - [...a].length);
 }
 // 把聽錯的同音字改回常用詞。只換「讀音一樣」的，不會亂改不同音的字。
+/* QTY_FIX_V1：市場數量＋單位、日期的同音字校正（「實踐」→「10件」、「1月5好」→「1月5號」） */
+const QTY_NUM = { '1': '一依衣醫伊壹', '2': '二兩而兒', '3': '三山杉', '4': '四是事寺似', '5': '五午舞武伍', '6': '六溜留陸', '7': '七期妻漆其', '8': '八巴拔扒', '9': '九酒久韭', '10': '十實時石食拾' };
+const QTY_UNIT = { '件': '件見建健間踐鍵賤劍箭', '箱': '箱相鄉想', '斤': '斤今金巾筋緊', '把': '把吧', '包': '包寶飽報', '顆': '顆棵科', '支': '支之知枝', '隻': '隻', '袋': '袋代帶', '籃': '籃藍蘭', '盒': '盒合', '條': '條調跳', '塊': '塊快筷', '桶': '桶統通痛', '粒': '粒立力' };
+const QTY_REAL_NUM = '一二三四五六七八九十兩', QTY_REAL_UNIT = Object.keys(QTY_UNIT).join('') + '兩';
+function qtyNumChar(c) { for (const k in QTY_NUM) if (QTY_NUM[k].includes(c)) return k; return null; }
+function qtyUnitChar(c) { for (const k in QTY_UNIT) if (QTY_UNIT[k].includes(c)) return k; return null; }
+function qtyFix(text, fixes) {
+  const N1 = Object.keys(QTY_NUM).filter(k => k !== '10').map(k => QTY_NUM[k]).join(''), N10 = QTY_NUM['10'];
+  const U = Object.values(QTY_UNIT).join('');
+  const re = new RegExp(`(台|抬)?(\\d{1,3}|[${N1}]?[${N10}][${N1}]?|[${N1}])(台|抬)?([${U}]|兩)`, 'g');
+  const trig = text.search(/(要|買|訂|拿|叫|送)/);
+  return text.replace(re, (m, pre, num, tai, unitCh, off) => {
+    if (pre) return m;
+    let unit = unitCh === '兩' ? '兩' : qtyUnitChar(unitCh);
+    if (tai) { if (unit !== '斤') return m; unit = '台斤'; }
+    const realNum = /^\d+$/.test(num) || [...num].every(c => QTY_REAL_NUM.includes(c));
+    const realUnit = unitCh === unit || (unit === '台斤' && unitCh === '斤' && tai === '台');
+    if (/^\d+$/.test(num) && realUnit) return m;                 // 已經是「10件」
+    if (!(realNum && realUnit) && !(trig >= 0 && off > trig)) return m;   // 同音字只在「要／買…」後面才改
+    if (unitCh === '兩' && num === '兩') return m;
+    // 數字：個位、十位
+    const digits = [...num].map(c => /\d/.test(c) ? c : (qtyNumChar(c) === '2' && c === '兩' ? '2' : qtyNumChar(c)));
+    let n;
+    if (/^\d+$/.test(num)) n = Number(num);
+    else if (digits.includes('10')) { const i = digits.indexOf('10'); n = (i > 0 ? Number(digits[0]) : 1) * 10 + (i < digits.length - 1 ? Number(digits[digits.length - 1]) : 0); }
+    else n = Number(digits[0]);
+    if (!n) return m;
+    const out = `${n}${unit}`;
+    if (out !== m) fixes.push([m, out]);
+    return out;
+  });
+}
+function dateFix(text, fixes) {
+  return text.replace(/([0-9一二三四五六七八九十]{1,3})\s*(月|約|越|悅)\s*([0-9一二三四五六七八九十]{1,3})\s*(號|日|好|浩|耗)/g, (m, a, mo, b, d) => {
+    if (mo === '月' && (d === '號' || d === '日')) return m;
+    const out = `${a}月${b}${d === '日' ? '日' : '號'}`;
+    fixes.push([m, out]); return out;
+  });
+}
+function customFixRules() { return Array.isArray(state.fixRules) ? state.fixRules.filter(r => Array.isArray(r) && r[0] && r[1]) : []; }
+
 function autoCorrect(text) {
   const fixes = [];
   if (!text) return { text, fixes };
+  customFixRules().forEach(([a, b]) => { if (text.includes(a)) { text = text.split(a).join(b); fixes.push([a, b]); } });
+  text = dateFix(text, fixes);
+  text = qtyFix(text, fixes);
   const vocab = allVocab();
   const known = new Set(vocab);
   let chars = [...text];
@@ -2765,6 +2809,15 @@ function openVocab() {
       <input type="text" id="vocabInput" placeholder="例如：蕭家道" maxlength="8" style="flex:1">
       <button class="btn-full btn-primary" type="button" style="width:auto;padding:0 18px" onclick="addVocab()">加入</button>
     </div>
+    <div class="menu-sec">自己加校正（常聽錯的字）</div>
+    <div>${customFixRules().length ? customFixRules().map(([a, b], i) => `<span class="vocab-chip">${escapeHtml(a)} → ${escapeHtml(b)}<button type="button" aria-label="刪除" onclick="removeFixRule(${i})">✕</button></span>`).join('') : '<div class="find-heard">例如語音常把「高麗菜」聽成「高力菜」，就加「高力菜 → 高麗菜」。</div>'}</div>
+    <div style="display:flex;gap:6px;margin:6px 0 4px;align-items:center">
+      <input type="text" id="fixFrom" placeholder="聽錯的字" maxlength="10" style="flex:1;min-width:0">
+      <span style="font-weight:900">→</span>
+      <input type="text" id="fixTo" placeholder="正確的字" maxlength="10" style="flex:1;min-width:0">
+      <button class="btn-full btn-primary" type="button" style="width:auto;flex:0 0 auto;padding:0 14px" onclick="addFixRule()">加入</button>
+    </div>
+    <div class="find-heard">數量會自動校正：「實踐」→ 10件、「一見」→ 1件、「五相」→ 5箱、「1月5好」→ 1月5號。</div>
     <div class="menu-sec">從備註自動學到的</div>
     <div>${learned.length ? learned.map(w => `<span class="vocab-chip">${escapeHtml(w)}</span>`).join('') : '<div class="find-heard">備註裡寫「蕭家道要1支雞」這種格式，名字就會自動學起來。</div>'}</div>
   `, false);
@@ -2777,6 +2830,13 @@ function addVocab() {
   if (!state.vocab.includes(w)) state.vocab.push(w);
   saveState(); openVocab();
 }
+function addFixRule() {
+  const a = (document.getElementById('fixFrom').value || '').replace(/\s/g, ''), b = (document.getElementById('fixTo').value || '').replace(/\s/g, '');
+  if (!a || !b || a === b) { showToast('兩格都要填', '例如：高力菜 → 高麗菜', '', null, 2500); return; }
+  state.fixRules = customFixRules().filter(r => r[0] !== a); state.fixRules.push([a, b]);
+  saveState(); openVocab();
+}
+function removeFixRule(i) { state.fixRules = customFixRules(); state.fixRules.splice(i, 1); saveState(); openVocab(); }
 function removeVocab(i) {
   state.vocab = customVocab(); state.vocab.splice(i, 1); saveState(); openVocab();
 }
