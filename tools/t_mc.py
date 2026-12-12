@@ -1,13 +1,14 @@
 import asyncio, subprocess, time, json, sys
 from playwright.async_api import async_playwright
-W = sys.argv[1] if len(sys.argv) > 1 else '/tmp/mc'
-OUT = '/mnt/project-files/market-calendar-2026-12-12'
+W = sys.argv[1] if len(sys.argv) > 1 else '.'
+OUT = sys.argv[2] if len(sys.argv) > 2 else '/tmp'
 srv = subprocess.Popen(['python3','-m','http.server','8781','-d',W],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 time.sleep(1)
 R=[]
 def check(n,c): R.append(('PASS' if c else 'FAIL',n)); print(R[-1])
 IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 IOS_LINE=IOS.replace('Safari/604.1','Safari Line/14.5.0')
+IOS26=IOS.replace('Version/18.0','Version/26.0')
 AND='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
 async def newpage(b, ua, init=''):
     ctx = await b.new_context(viewport={'width':390,'height':844}, user_agent=ua, has_touch=True, is_mobile=True)
@@ -21,12 +22,13 @@ async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx, page, errs = await newpage(b, IOS, "window.speechSynthesis && (window.speechSynthesis.speak=(u)=>{window.__spoken=(window.__spoken||[]);window.__spoken.push(u.text)});")
+    check('pinch zoom allowed (viewport + touch-action)', 'user-scalable=no' not in (await page.evaluate("document.querySelector('meta[name=viewport]').content")) and 'pinch-zoom' in (await page.evaluate("getComputedStyle(document.getElementById('calViewport')).touchAction")))
     check('welcome shown', await page.is_visible('text=歡迎使用市場行事曆'))
     await page.screenshot(path=f'{OUT}/s1_welcome.png')
     await page.click('.big-choice.elder'); await page.wait_for_timeout(600)
     check('elder: xxlarge font', await page.evaluate("document.documentElement.dataset.font")=='xxlarge')
     check('elder: list view', await page.evaluate("document.body.classList.contains('view-list')") and await page.locator('.lrow').count()==31)
-    check('iOS guide opened', await page.is_visible('text=iPhone 加到主畫面') and await page.locator('#guideArrow').count()==1)
+    check('iOS18 guide: 3 steps, arrow center', await page.is_visible('text=iPhone 加到主畫面（3 步）') and 'calc(50%' in (await page.evaluate("document.getElementById('guideArrow').style.left")))
     await page.screenshot(path=f'{OUT}/s2_ios_guide.png')
     await page.click('.sheet .close-btn'); await page.wait_for_timeout(300)
     check('install strip on iOS', await page.is_visible('#installStrip') and '教我' in await page.inner_text('#installGo'))
@@ -72,7 +74,7 @@ async def main():
     check('冬至 still answered by holiday', '冬至' in to and not sh)
     sh, to = await find('12月5號有休假嗎')
     check('day status query still works', '2026年12月5日' in to)
-    check('spoken result', any('找到' in x for x in (await page.evaluate("window.__spoken||[]"))))
+    check('iOS: read-aloud off by default (avoids mic bug)', await page.evaluate('state.tts')==False)
     check('notes unchanged after all finds', json.dumps(await page.evaluate("state.notes"), ensure_ascii=False)==before)
     # typed search covers Dec 2026
     await page.evaluate("closeSheet();hideToast();openSearch()"); await page.wait_for_timeout(200)
@@ -105,11 +107,49 @@ async def main():
     check('old order-app backup restores calendar part', (await page.evaluate("JSON.parse(localStorage.getItem('market_cal_2027_v3')).notes"))=={'2027-01-02':'蕭家道要蔥'})
     check('android strip says 教我 (no prompt)', await page.is_visible('#installStrip') and '教我' in await page.inner_text('#installGo'))
     # voice not-allowed → keyboard mode
-    await page.evaluate("""window.webkitSpeechRecognition=function(){const r=this;r.start=()=>setTimeout(()=>r.onerror&&r.onerror({error:'not-allowed'}),10);r.abort=()=>{};}""")
+    await page.evaluate("""window.SpeechRecognition=window.webkitSpeechRecognition=function(){const r=this;r.start=()=>setTimeout(()=>r.onerror&&r.onerror({error:'not-allowed'}),10);r.abort=()=>{};}""")
     await page.evaluate("openVoiceModal('home')"); await page.wait_for_timeout(200)
     check('not-allowed → keyboard mic mode', await page.evaluate("document.getElementById('vcTranscript').contentEditable")=='true' and '鍵盤' in await page.inner_text('#vcStatusText'))
     await page.evaluate("cancelVoiceModal()")
     check('no errors android', not errs); print(errs)
+    await ctx.close()
+    # iOS 26 Safari
+    ctx, page, errs = await newpage(b, IOS26, "window.speechSynthesis && (window.speechSynthesis.speak=()=>{});")
+    await page.click('.big-choice.elder'); await page.wait_for_timeout(600)
+    check('iOS26 guide: 4 steps with ☰', await page.is_visible('text=iPhone 加到主畫面（4 步）') and '☰' in await page.inner_text('#sheetContent'))
+    check('iOS26 arrow at left of address bar', 'calc(27%' in (await page.evaluate("document.getElementById('guideArrow').style.left")))
+    await page.screenshot(path=f'{OUT}/s7_ios26_guide.png')
+    await page.evaluate("closeSheet();closeGuideArrow()")
+    check('iOS elder keeps read-aloud off', await page.evaluate('state.tts')==False)
+    # recognition that opens but never hears anything → keyboard after 8 s
+    await page.evaluate("""window.SpeechRecognition=window.webkitSpeechRecognition=function(){const r=this;window.__recs=(window.__recs||0)+1;r.start=()=>setTimeout(()=>r.onstart&&r.onstart(),10);r.abort=()=>{};}""")
+    await page.evaluate("openVoiceModal('home')"); await page.wait_for_timeout(100)
+    check('iOS one phrase at a time', await page.evaluate("vm.rec && vm.rec.continuous===false"))
+    await page.clock.run_for(9000); await page.wait_for_timeout(100)
+    check('iOS silent mic → keyboard after 8s', await page.evaluate("document.getElementById('vcTranscript').contentEditable")=='true' and '鍵盤' in await page.inner_text('#vcStatusText'))
+    await page.evaluate("cancelVoiceModal()")
+    # after read-aloud was used, go straight to keyboard
+    ctx2 = ctx
+    await page.evaluate("vm.iosDead=false; state.tts=true; speak('測試')")
+    await page.evaluate("openVoiceModal('home')"); await page.wait_for_timeout(100)
+    check('iOS after read-aloud → keyboard mode', await page.evaluate("document.getElementById('vcTranscript').contentEditable")=='true')
+    await page.evaluate("cancelVoiceModal()")
+    # recognition that works keeps working (results arrive)
+    await page.evaluate("ttsUsedThisPage=false; vm.iosDead=false; state.tts=false")
+    await page.evaluate("""window.SpeechRecognition=window.webkitSpeechRecognition=function(){const r=this;r.start=()=>setTimeout(()=>{r.onstart&&r.onstart();r.onresult&&r.onresult({results:[Object.assign([{transcript:'12月20日蕭家道要雞'}],{isFinal:true})]});},10);r.abort=()=>{};}""")
+    for k in range(2):
+        await page.evaluate("openVoiceModal('home')"); await page.wait_for_timeout(100)
+        await page.clock.run_for(9000); await page.wait_for_timeout(50)
+        check(f'iOS working mic not switched to keyboard (try {k+1})', await page.evaluate("document.getElementById('vcTranscript').contentEditable")!='true')
+        await page.evaluate("finishVoiceModal()"); await page.wait_for_timeout(100)
+    check('iOS voice note saved', '蕭家道要雞' in (await page.evaluate("state.notes['2026-12-20']||''")))
+    check('no errors iOS26', not errs); print(errs)
+    await ctx.close()
+    # Android elder: read-aloud on, results spoken
+    ctx, page, errs = await newpage(b, AND, "window.speechSynthesis && (window.speechSynthesis.speak=(u)=>{window.__spoken=(window.__spoken||[]);window.__spoken.push(u.text)});")
+    await page.click('.big-choice.elder'); await page.wait_for_timeout(800); await page.evaluate("closeSheet()")
+    await page.evaluate("handleCommand('12月5日蕭家道要1支雞')"); await page.evaluate("handleCommand('幫我找蕭家道')"); await page.wait_for_timeout(200)
+    check('Android elder: result read aloud', any('找到' in x for x in (await page.evaluate("window.__spoken||[]"))))
     await ctx.close()
     # LINE in-app
     ctx, page, errs = await newpage(b, IOS_LINE)

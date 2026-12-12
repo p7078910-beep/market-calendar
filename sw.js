@@ -1,5 +1,5 @@
 // 市場行事曆 離線快取。改了任何檔案就把版本號 +1，手機下次打開會自動換新版。
-const VERSION = 'mc-v1';
+const VERSION = 'mc-v2';
 const FILES = ['./', './index.html', './calendar-data.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/maskable-512.png'];
 

@@ -218,7 +218,7 @@
     /* Calendar Viewport with Swipe */
     .cal-viewport {
       flex: 1; min-height: 0; position: relative; overflow: hidden;
-      touch-action: pan-y; background: var(--border);
+      touch-action: pan-y pinch-zoom; background: var(--border);   /* 允許兩指放大縮小 */
     }
     .cal-grid {
       display: grid; grid-template-columns: repeat(7, 1fr);
@@ -901,6 +901,8 @@ function loadState() {
     if (raw) Object.assign(state, JSON.parse(raw));
   } catch(e) {}
   if (!FONT_KEYS.includes(state.fontSize)) state.fontSize = 'normal';
+  // iPhone：唸完結果後，網頁語音輸入會收不到聲音（iOS 的問題），所以朗讀預設關，使用者自己打開才開
+  if (IS_IOS && state.iosTtsChosen !== true) state.tts = false;
   if (state.view !== 'list') state.view = 'grid';
   const now = new Date();
   const nowIdx = monthIndexOf(now.getFullYear(), now.getMonth() + 1);
@@ -957,9 +959,10 @@ function updateTtsIcon() {
 
 function toggleTTS() {
   state.tts = !state.tts;
+  if (IS_IOS) state.iosTtsChosen = state.tts;
   updateTtsIcon();
   saveState();
-  showToast('語音朗讀', state.tts ? '已開啟語音回覆朗讀' : '已靜音（僅顯示文字結果）', '', null, 2200);
+  showToast('語音朗讀', state.tts ? (IS_IOS ? '已開啟朗讀。<br>注意：iPhone 唸完之後，下一次語音輸入會改成用鍵盤上的 🎤。' : '已開啟語音回覆朗讀') : '已靜音（僅顯示文字結果）', '', null, IS_IOS && state.tts ? 5000 : 2200);
 }
 
 function pad2(n) { return String(n).padStart(2, '0'); }
@@ -1162,8 +1165,9 @@ function jumpToDate(dateStr, openDetail = false) {
   const grid = document.getElementById('calGrid');
   let startX = 0, startY = 0, dx = 0, tracking = false, lockedAxis = null;
 
+  const zoomedIn = () => !!(window.visualViewport && window.visualViewport.scale > 1.05);
   vp.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1) return;
+    if (e.touches.length !== 1 || zoomedIn()) { tracking = false; grid.style.transform = ''; return; }   // 兩指縮放或已放大時不換月
     startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
     dx = 0; tracking = true; lockedAxis = null;
@@ -1172,6 +1176,7 @@ function jumpToDate(dateStr, openDetail = false) {
 
   vp.addEventListener('touchmove', e => {
     if (!tracking) return;
+    if (e.touches.length > 1) { tracking = false; grid.style.transition = ''; grid.style.transform = ''; return; }
     const cx = e.touches[0].clientX - startX;
     const cy = e.touches[0].clientY - startY;
     if (!lockedAxis) {
@@ -1647,10 +1652,14 @@ function startVoiceSession() {
     enterTypeMode();
     return;
   }
+  if (IS_IOS && (ttsUsedThisPage || vm.iosDead)) {
+    enterTypeMode('iPhone 這次請改用鍵盤：點上面的框，按鍵盤右下角的 🎤 說話，講完按「說完了」');
+    return;
+  }
 
   const rec = new SR();
   rec.lang = 'zh-TW';
-  rec.continuous = true;
+  rec.continuous = !IS_IOS;   // iPhone 連續收音容易卡住，一次收一句
   rec.interimResults = true;
   rec.maxAlternatives = 1;
 
@@ -1664,6 +1673,7 @@ function startVoiceSession() {
 
   rec.onresult = e => {
     if (!vm.open || vm.closing) return;
+    clearTimeout(vm.iosWatch);
     vm.emptyEnds = 0;
     let fin = '';
     let inter = '';
@@ -1723,6 +1733,17 @@ function startVoiceSession() {
 
   vm.rec = rec;
   setVoiceModalStatus('正在啟動麥克風…', true, false);
+  clearTimeout(vm.iosWatch);
+  if (IS_IOS) {
+    // iPhone 有時候麥克風開了卻收不到聲音：8 秒都沒聽到就改用鍵盤麥克風
+    vm.iosWatch = setTimeout(() => {
+      if (!vm.open || vm.closing || vm.rec !== rec) return;
+      if (getVoiceModalFullText()) return;
+      vm.iosDead = true;
+      stopVoiceRecInstance();
+      enterTypeMode('iPhone 沒收到聲音，改用鍵盤：點上面的框，按鍵盤右下角的 🎤 說話，講完按「說完了」');
+    }, 8000);
+  }
   try {
     rec.start();
   } catch(err) {
@@ -1824,6 +1845,7 @@ function finishVoiceModal() {
 /* =========================================================
    SPEECH / NATURAL LANGUAGE COMMAND PARSER
    ========================================================= */
+let ttsUsedThisPage = false;
 function speak(text) {
   if (!state.tts || !('speechSynthesis' in window)) return;
   try {
@@ -1832,6 +1854,7 @@ function speak(text) {
     u.lang = 'zh-TW';
     u.rate = 1.05;
     window.speechSynthesis.speak(u);
+    ttsUsedThisPage = true;
   } catch(e) {}
 }
 
@@ -2576,6 +2599,8 @@ function handleFind(text) {
 const UA = navigator.userAgent || '';
 const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const IS_ANDROID = /Android/i.test(UA);
+// iOS 26 起 Safari 的分享改放在網址列左邊的 ☰ 裡
+const IOS_NEW_SAFARI = IS_IOS && (parseInt((UA.match(/Version\/(\d+)/) || [])[1] || '0', 10) >= 26);
 const IS_LINE = /\bLine\//i.test(UA);
 const IN_APP = IS_LINE || /FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|KAKAOTALK/i.test(UA);
 function isStandalone() {
@@ -2631,10 +2656,16 @@ function openInstallGuide() {
     steps = [`現在是在 ${IS_LINE ? 'LINE' : 'App'} 裡面打開，這裡不能加到主畫面。`,
              `按下面的按鈕，會改用 ${IS_IOS ? 'Safari' : 'Chrome'} 打開這一頁。`,
              '打開後，再照畫面上的教學加到主畫面。'];
+  } else if (IS_IOS && IOS_NEW_SAFARI) {
+    title = 'iPhone 加到主畫面（4 步）';
+    steps = ['按最下面網址列<b>左邊</b>的 <span class="guide-ico">☰</span>（手指指的地方）',
+             '按第一個 <b>「分享」</b> <span class="guide-ico">⬆</span>',
+             '按 <b>「檢視更多」</b> <span class="guide-ico">⌄</span>，再按 <b>「加入主畫面」</b> <span class="guide-ico">＋</span>',
+             '按右上角 <b>「新增」</b>，回到桌面就會看到「市場行事曆」'];
   } else if (IS_IOS) {
     title = 'iPhone 加到主畫面（3 步）';
-    steps = ['按畫面<b>最下面</b>的 <span class="guide-ico">⋯</span>（如果看到 <span class="guide-ico">⬆</span> 分享，就按它）',
-             '按 <span class="guide-ico">⬆ 分享</span>，<b>往下滑</b>，按 <b>「加入主畫面」</b> <span class="guide-ico">＋</span>',
+    steps = ['按最下面<b>中間</b>的 <span class="guide-ico">⬆</span> 分享（手指指的地方）',
+             '<b>往下滑</b>，按 <b>「加入主畫面」</b> <span class="guide-ico">＋</span>',
              '按右上角 <b>「新增」</b>，回到桌面就會看到「市場行事曆」'];
   } else {
     title = '安卓加到主畫面（2 步）';
@@ -2651,7 +2682,7 @@ function openInstallGuide() {
   if (IS_IOS && !IN_APP) {
     const a = document.createElement('div');
     a.id = 'guideArrow'; a.className = 'guide-arrow'; a.textContent = '👇';
-    a.style.right = '14px';
+    a.style.left = IOS_NEW_SAFARI ? 'calc(27% - 27px)' : 'calc(50% - 27px)';
     document.body.appendChild(a);
     setTimeout(closeGuideArrow, 15000);
   }
@@ -2659,14 +2690,14 @@ function openInstallGuide() {
 function openWelcome() {
   openSheet(`
     <div class="sheet-header"><div class="sheet-title">👋 歡迎使用市場行事曆</div></div>
-    <div style="font-size:17px;margin-bottom:12px;line-height:1.5">請選一個看起來舒服的樣子（之後按右上角 <b>A+</b> 可以再換）：</div>
+    <div style="font-size:17px;margin-bottom:12px;line-height:1.5">請選一個看起來舒服的樣子（之後按右上角 <b>A+</b> 可以再換，也可以像看照片一樣<b>兩指放大縮小</b>）：</div>
     <button class="big-choice" type="button" onclick="chooseStyle('normal')"><b>📅 一般</b><span>月曆，一次看整個月</span></button>
     <button class="big-choice elder" type="button" onclick="chooseStyle('elder')"><b>👀 大字</b><span>字很大、一天一行，查到的結果會唸出來</span></button>
   `, false);
 }
 function chooseStyle(kind) {
   state.welcomed = true;
-  if (kind === 'elder') { state.fontSize = 'xxlarge'; state.tts = true; state.view = 'list'; }
+  if (kind === 'elder') { state.fontSize = 'xxlarge'; if (!IS_IOS) state.tts = true; state.view = 'list'; }
   else { state.fontSize = 'normal'; state.view = 'grid'; }
   applyFontSize(); updateTtsIcon();
   closeSheet();
@@ -2674,13 +2705,13 @@ function chooseStyle(kind) {
   if (!isStandalone() && (IS_IOS || IS_ANDROID)) setTimeout(openInstallGuide, 350);
 }
 
-function enterTypeMode() {
+function enterTypeMode(msg) {
   vm.typeMode = true;
   const el = document.getElementById('vcTranscript');
   el.classList.remove('placeholder');
   el.textContent = '';
   el.contentEditable = 'true';
-  setVoiceModalStatus('點上面的框，再按鍵盤上的 🎤 說話（也可以直接打字），講完按「說完了」', false, false);
+  setVoiceModalStatus(msg || '點上面的框，再按鍵盤上的 🎤 說話（也可以直接打字），講完按「說完了」', false, false);
   setTimeout(() => el.focus(), 150);
 }
 
