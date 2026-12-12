@@ -764,11 +764,27 @@
     }
     .android-banner.show { display: flex; }
     .android-banner img { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; }
+    /* REMIND_V1 每日提醒條 */
+    .remind-strip { display: none; align-items: center; gap: 8px; background: #FFF4D6; color: #5A3B00; border-bottom: 2px solid #F0C24B; padding: 9px 10px; font-size: var(--fs-ui-sub); font-weight: 800; flex-shrink: 0; cursor: pointer; }
+    .remind-strip.show { display: flex; }
+    .remind-strip.warn { background: #FFE3E0; color: #7A1410; border-bottom-color: #E25B52; }
+    .remind-strip #remindText { flex: 1; line-height: 1.4; }
+    .remind-strip button { border: none; border-radius: 999px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+    .remind-strip .rm-week { background: #B82925; color: #fff; padding: 7px 12px; font-size: var(--fs-ui-sub); }
+    .remind-strip .rm-x { background: transparent; color: inherit; font-size: 20px; padding: 4px 6px; }
+    [data-theme="dark"] .remind-strip { background: #3A2E10; color: #FFE6A8; border-bottom-color: #8A6A1A; }
+    [data-theme="dark"] .remind-strip.warn { background: #4A1A17; color: #FFD0CC; border-bottom-color: #A33; }
+    .rm-day { border: 1.5px solid var(--border, #ddd); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; font-size: var(--fs-ui); line-height: 1.55; }
+    .rm-day.warn { border-color: #E25B52; }
+    .rm-day .rm-h { font-weight: 900; margin-bottom: 4px; }
+    .rm-day .rm-note { color: var(--text-sub); font-size: var(--fs-ui-sub); white-space: pre-wrap; }
+    .rm-alert { color: #C0271F; font-weight: 900; }
   </style>
 </head>
 <body>
 <div class="app" id="app">
   <div class="install-strip" id="installStrip"><span id="installText"></span><button class="is-go" type="button" id="installGo"></button><button class="is-x" type="button" aria-label="關閉" onclick="dismissInstall()">✕</button></div>
+  <div class="remind-strip" id="remindStrip" onclick="openRemindSheet()"><span id="remindText"></span><button class="rm-week" type="button" id="remindWeekBtn" onclick="event.stopPropagation();openWeekSheet()">本週說明</button><button class="rm-x" type="button" aria-label="今天不再顯示" onclick="event.stopPropagation();hideRemindToday()">✕</button></div>
   <!-- Top Bar -->
   <header class="topbar">
     <div class="month-nav">
@@ -1157,6 +1173,7 @@ function renderCalendar(flashDateStr = null) {
   grid.innerHTML = html;
   if (state.view === 'list') renderList(flashDateStr);
   updateClearMonthBtn();
+  if (typeof updateRemind === 'function') updateRemind();
 }
 
 function shiftMonth(delta) {
@@ -2233,6 +2250,11 @@ function openMenu() {
     <button class="menu-item" type="button" onclick="openAllNotes()"><span>📝 檢視全部個人備註</span><small>${noteCount} 筆 ›</small></button>
     <button class="menu-item" type="button" onclick="copyMonthForLine()"><span>📋 複製本月公休（傳 LINE）</span><small>${monthNum(state.month)}月 ›</small></button>
     <button class="menu-item" type="button" onclick="setView(state.view === 'list' ? 'grid' : 'list');closeSheet()"><span>${state.view === 'list' ? '📅 改回月曆' : '📋 改成一天一行（大字好讀）'}</span><small>›</small></button>
+    <div class="menu-sec">⏰ 每日提醒（打開 App 時顯示在最上面）</div>
+    <div class="menu-item" style="cursor:default"><span>過了幾點改看「明天」</span><select id="remindSel" style="font-size:var(--fs-ui);padding:6px 8px;border-radius:10px" onchange="setRemindHour(this.value)">${remindOptions()}</select></div>
+    <button class="menu-item" type="button" onclick="openWeekSheet()"><span>📅 這週叫貨說明</span><small>${state.remindWeekly === false ? '週一不自動跳出' : '週一自動跳出'} ›</small></button>
+    <button class="menu-item" type="button" onclick="state.remindWeekly = state.remindWeekly === false;saveState();openMenu()"><span>${state.remindWeekly === false ? '🔔 打開「週一自動跳出」' : '🔕 關掉「週一自動跳出」'}</span><small>›</small></button>
+    <div class="menu-sec">其他</div>
     <button class="menu-item" type="button" onclick="openVocab()"><span>🔤 常用名字／品項（語音自動校正）</span><small>${allVocab().length} 個 ›</small></button>
     <button class="menu-item" type="button" onclick="openInstallGuide()"><span>📲 加到手機主畫面教學</span><small>›</small></button>
 
@@ -2871,6 +2893,167 @@ function calBack() {
   return false;
 }
 
+/* REMIND_V1：每日提醒（只在打開 App 時顯示，不用網路） */
+const REMIND_DEFAULT_HOUR = 15;
+function remindHour() { const h = state.remindHour; return h === 'off' ? 'off' : (Number.isInteger(h) ? h : REMIND_DEFAULT_HOUR); }
+function remindOptions() {
+  const cur = remindHour();
+  let o = `<option value="off" ${cur === 'off' ? 'selected' : ''}>關掉提醒</option>`;
+  for (let h = 10; h <= 21; h++) o += `<option value="${h}" ${cur === h ? 'selected' : ''}>${h > 12 ? '下午' + (h - 12) : (h === 12 ? '中午12' : '上午' + h)}點</option>`;
+  return o;
+}
+function setRemindHour(v) {
+  state.remindHour = v === 'off' ? 'off' : Number(v);
+  saveState();
+  updateRemind();
+  showToast('⏰ 每日提醒', state.remindHour === 'off' ? '已關掉，最上面不會再顯示提醒。' : `${remindLabelHour(state.remindHour)}以前顯示「今天」，之後顯示「明天」。`, '', null, 3000);
+}
+function remindLabelHour(h) { return h > 12 ? `下午${h - 12}點` : (h === 12 ? '中午12點' : `上午${h}點`); }
+function todayDs() { return dateStrOf(new Date()); }
+function inRange(ds) { if (!ds) return false; const [y, m] = ds.split('-').map(Number); return monthIndexOf(y, m) !== null; }
+function mdw(info) { return `${info.m}/${info.d}（週${WEEKDAYS[info.wd]}）`; }
+// 一天的公休狀況（短句）
+function dayStatus(info) {
+  if (info.mktOff && info.porkOff) return '🚫 市場、豬肉攤都休';
+  if (info.mktOff) return '🚫 市場休市';
+  if (info.porkOff) return '🐷 豬肉攤公休（市場有開）';
+  return '✅ 市場有開';
+}
+function dayNoteLines(ds) { return noteLines(ds, ds).map(x => x.line); }
+// 這天是休市前一天？（這天有開、隔天市場休）
+function isEveOfClosure(ds) {
+  const nx = shiftDateStr(ds, 1);
+  if (!inRange(ds) || !inRange(nx)) return false;
+  return !getDayInfo(ds).mktOff && getDayInfo(nx).mktOff;
+}
+// 現在提醒要看哪一天：過了設定時間看明天，否則看今天
+function remindTarget() {
+  const h = remindHour();
+  if (h === 'off') return null;
+  const now = new Date();
+  const today = todayDs();
+  if (now.getHours() >= h) return { ds: shiftDateStr(today, 1), word: '明天', today };
+  return { ds: today, word: '今天', today };
+}
+function remindSummary() {
+  const t = remindTarget();
+  if (!t || !inRange(t.ds)) return null;
+  const info = getDayInfo(t.ds);
+  const notes = dayNoteLines(t.ds);
+  const parts = [`${t.word} ${info.m}/${info.d}：${dayStatus(info)}`];
+  let warn = false;
+  // 市場都以隔天叫貨為準：看「明天」時，明天休市就提醒今天叫貨要注意；看「今天」時，今天是休市前一天也提醒
+  if (t.word === '明天' && info.mktOff) { parts[0] = `⚠️ 明天休市，今天叫貨要注意（${info.m}/${info.d}）`; warn = true; }
+  else if (t.word === '今天' && isEveOfClosure(t.ds)) { parts.push('⚠️ 明天休市，今天叫貨要注意'); warn = true; }
+  if (notes.length) parts.push(`📝 ${notes.length} 筆：${notes[0]}${notes.length > 1 ? '…' : ''}`);
+  return { t, info, notes, text: parts.join('　'), warn };
+}
+function isMonday() { return new Date().getDay() === 1; }
+function updateRemind() {
+  const el = document.getElementById('remindStrip');
+  if (!el) return;
+  const sum = remindSummary();
+  const hidden = sum && state.remindHiddenKey === `${sum.t.today}|${sum.t.ds}`;
+  const show = Boolean(sum) && !hidden;
+  el.classList.toggle('show', show);
+  el.classList.toggle('warn', show && sum.warn);
+  document.getElementById('remindWeekBtn').style.display = isMonday() ? '' : 'none';
+  if (show) document.getElementById('remindText').textContent = sum.text;
+}
+function hideRemindToday() {
+  const sum = remindSummary();
+  if (sum) { state.remindHiddenKey = `${sum.t.today}|${sum.t.ds}`; saveState(); }
+  updateRemind();
+  showToast('提醒先收起來', '到了另一天或過了提醒時間會再出現。設定在「⋯ → 每日提醒」。', '', null, 3000);
+}
+function rmDayCard(ds, label) {
+  const info = getDayInfo(ds);
+  const notes = dayNoteLines(ds);
+  const eve = isEveOfClosure(ds);
+  const reason = info.mktOff && info.mktReason ? `（${escapeHtml(info.mktReason)}）` : '';
+  return `<div class="rm-day ${info.mktOff || eve ? 'warn' : ''}" onclick="closeSheet();jumpToDate('${ds}',true)" style="cursor:pointer">
+    <div class="rm-h">${label ? label + ' ' : ''}${mdw(info)}　${dayStatus(info)}${reason}</div>
+    ${eve ? '<div class="rm-alert">⚠️ 明天休市，今天叫貨要注意</div>' : ''}
+    ${notes.length ? notes.map(n => `<div class="rm-note">📝 ${escapeHtml(n)}</div>`).join('') : '<div class="rm-note">沒有備註</div>'}
+  </div>`;
+}
+function remindSpeech(dsList, words) {
+  return dsList.map((ds, i) => {
+    if (!inRange(ds)) return '';
+    const info = getDayInfo(ds);
+    const notes = dayNoteLines(ds);
+    let s = `${words[i] || ''}${info.m}月${info.d}日，星期${WEEKDAYS[info.wd]}，${dayStatus(info).replace(/[🚫🐷✅]/gu, '').trim()}。`;
+    if (isEveOfClosure(ds)) s += '明天休市，今天叫貨要注意。';
+    if (notes.length) s += '備註：' + notes.join('，') + '。';
+    return s;
+  }).join('');
+}
+function openRemindSheet() {
+  const t = remindTarget() || { ds: todayDs(), word: '今天', today: todayDs() };
+  const list = [t.today, shiftDateStr(t.today, 1)].filter(inRange);
+  const words = ['今天', '明天'];
+  window._rmSpeak = remindSpeech(list, words);
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">⏰ 今天、明天提醒</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <div style="font-size:var(--fs-ui-sub);color:var(--text-sub);margin-bottom:8px">市場以隔天叫貨為準。點任何一天可以看、可以改備註。</div>
+    ${list.map((ds, i) => rmDayCard(ds, words[i])).join('') || '<div class="rm-note">這段日期還沒有行事曆資料。</div>'}
+    <div class="btn-row">
+      <button class="btn" type="button" onclick="speak(window._rmSpeak)">🔊 唸給我聽</button>
+      ${isMonday() ? '<button class="btn" type="button" onclick="openWeekSheet()">📅 本週說明</button>' : ''}
+      <button class="btn btn-primary" type="button" onclick="closeSheet()">知道了</button>
+    </div>
+  `, false);
+}
+function weekMonday(ds) {
+  const [y, m, d] = ds.split('-').map(Number);
+  const wd = new Date(y, m - 1, d).getDay();
+  return dateStrOf(new Date(y, m - 1, d - ((wd + 6) % 7)));
+}
+function openWeekSheet() {
+  const mon = weekMonday(todayDs());
+  const days = [];
+  for (let i = 0; i < 7; i++) { const [y, m, d] = mon.split('-').map(Number); days.push(dateStrOf(new Date(y, m - 1, d + i))); }
+  const valid = days.filter(inRange);
+  const closed = valid.filter(ds => getDayInfo(ds).mktOff).map(ds => '週' + WEEKDAYS[getDayInfo(ds).wd]);
+  const porkClosed = valid.filter(ds => !getDayInfo(ds).mktOff && getDayInfo(ds).porkOff).map(ds => '週' + WEEKDAYS[getDayInfo(ds).wd]);
+  const noteCount = valid.reduce((n, ds) => n + dayNoteLines(ds).length, 0);
+  const head = [
+    closed.length ? `🚫 市場休：${closed.join('、')}` : '✅ 這週市場天天有開',
+    porkClosed.length ? `🐷 豬肉攤另外休：${porkClosed.join('、')}` : '',
+    `📝 這週備註 ${noteCount} 筆`
+  ].filter(Boolean);
+  const todayStr = todayDs();
+  window._rmSpeak = '這週叫貨說明。' + head.map(h => h.replace(/[🚫🐷✅📝]/gu, '')).join('。') + '。' + valid.filter(ds => isEveOfClosure(ds)).map(ds => `星期${WEEKDAYS[getDayInfo(ds).wd]}要注意，隔天休市。`).join('');
+  if (isMonday()) { state.weekSeen = mon; saveState(); }
+  const [, m1, d1] = mon.split('-').map(Number);
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">📅 這週叫貨說明（${m1}/${d1} 起）</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <div class="rm-day" style="cursor:default">${head.map(h => `<div class="rm-h">${h}</div>`).join('')}<div class="rm-note">市場以隔天叫貨為準，⚠️ 那天記得多叫。</div></div>
+    ${valid.map(ds => rmDayCard(ds, ds === todayStr ? '今天' : '')).join('') || '<div class="rm-note">這段日期還沒有行事曆資料。</div>'}
+    <div class="btn-row">
+      <button class="btn" type="button" onclick="speak(window._rmSpeak)">🔊 唸給我聽</button>
+      <button class="btn btn-primary" type="button" onclick="closeSheet()">知道了</button>
+    </div>
+  `, false);
+}
+// 週一第一次打開：自動跳出這週說明（安裝教學要跳的時候先不搶）
+function maybeOpenWeekly(guideComing) {
+  if (!isMonday() || state.remindWeekly === false || remindHour() === 'off' || !state.welcomed) return;
+  const mon = weekMonday(todayDs());
+  if (state.weekSeen === mon || !inRange(mon) && !inRange(todayDs())) return;
+  if (guideComing) return;
+  if (document.getElementById('overlay').classList.contains('show')) return;
+  openWeekSheet();
+}
+setInterval(updateRemind, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { updateRemind(); maybeOpenWeekly(false); } });
+
 function calRefresh() {
   closeSheet();
   renderCalendar();
@@ -2886,8 +3069,10 @@ document.body.classList.toggle('view-list', state.view === 'list');
 document.getElementById('viewBtn').textContent = state.view === 'list' ? '📅' : '📋';
 renderCalendar();
 updateInstallStrip();
+const guideComing = state.welcomed && !isStandalone() && (IS_IOS || IS_ANDROID) && !state.neverGuide;
 if (!state.welcomed) openWelcome();
-else if (!isStandalone() && (IS_IOS || IS_ANDROID) && !state.neverGuide) setTimeout(openInstallGuide, 600);   // 還沒加到主畫面：每次用瀏覽器打開都提醒
+else if (guideComing) setTimeout(openInstallGuide, 600);   // 還沒加到主畫面：每次用瀏覽器打開都提醒
+else setTimeout(() => maybeOpenWeekly(false), 400);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
