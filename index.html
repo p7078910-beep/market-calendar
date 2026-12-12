@@ -766,9 +766,16 @@
     }
     .android-banner.show { display: flex; }
     .android-banner img { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; }
+    /* SEARCH_MERGE_V1 語音框裡的快捷鍵 */
+    .vc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+    .vc-chip { border: 1.5px solid #6A605C; background: rgba(255,255,255,0.08); color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .vc-chip.mkt { background: #9E6E00; border-color: #9E6E00; }
+    .vc-chip.pork { background: var(--pork-color); border-color: var(--pork-color); }
+    .voice-card.note-mode .vc-chips { display: none; }
     /* BAR_V2 下方按鈕：只有台斤計算留字 */
     .bottom-bar .btn-search { flex: 15; font-size: 24px; }
-    .bottom-bar .btn-voice { flex: 30; font-size: 26px; }
+    .bottom-bar .btn-voice { flex: 42; }
+    .bottom-bar .btn-calc { flex: 40; }
     .bottom-bar .btn-clear-month { flex: 15; font-size: 22px; position: relative; }
     .btn-calc { flex: 40; height: 44px; border-radius: 999px; padding: 0 8px; border: 2px solid #2E9E5B; background: #EAF7EF; color: #1E6B3C; font-size: var(--fs-bar); font-weight: 900; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
     [data-theme="dark"] .btn-calc { background: #163323; color: #9FE0B5; }
@@ -876,8 +883,7 @@
 
   <!-- Bottom Action Bar -->
   <footer class="bottom-bar">
-    <button class="btn-search" type="button" aria-label="搜尋" title="搜尋" onclick="openSearch()">🔍</button>
-    <button class="btn-voice" type="button" id="voiceBtn" aria-label="語音查詢或記事" title="語音查／記" onclick="openVoiceModal('home')">🎙️</button>
+    <button class="btn-voice" type="button" id="voiceBtn" onclick="openVoiceModal('home')">🎙️ 說話或打字</button>
     <button class="btn-calc" type="button" id="calcBtn" onclick="openCalc()">⚖️ 台斤計算</button>
     <button class="btn-clear-month" type="button" id="clearMonthBtn" aria-label="清除本月" title="清除本月" onclick="openClearMonthSheet()">🗑️</button>
   </footer>
@@ -902,7 +908,7 @@
         <span class="vc-dot active" id="vcDot"></span>
         <span id="vcTitle">請說查詢或備註內容</span>
       </div>
-      <button class="vc-mini-btn" type="button" onclick="restartVoiceModal()">🔄 重說</button>
+      <span style="display:flex;gap:6px"><button class="vc-mini-btn" type="button" id="vcTypeBtn" onclick="switchToTyping()">⌨️ 打字</button><button class="vc-mini-btn" type="button" onclick="restartVoiceModal()">🔄 重說</button></span>
     </div>
     <div class="vc-hint" id="vcHint">例如：「1月28日蕭家道要1支雞」、「幫我找蕭家道12月5日買了什麼」</div>
     <div class="vc-transcript placeholder" id="vcTranscript">... (正在聽)</div>
@@ -910,6 +916,16 @@
     <div class="vc-substatus" id="vcSubstatus">
       <span id="vcStatusText">請直接開口說話，講完按「說完了」</span>
       <button class="vc-mini-btn" id="vcResumeBtn" type="button" style="display:none" onclick="resumeVoiceSession()">🎙️ 繼續說</button>
+    </div>
+    <div class="vc-chips" id="vcChips">
+      <button type="button" class="vc-chip mkt" onclick="vcQuick('mkt')">🚫 只看市場公休</button>
+      <button type="button" class="vc-chip pork" onclick="vcQuick('pork')">🩷 只看豬肉休</button>
+      <button type="button" class="vc-chip" onclick="vcQuick('連假')">全部連假</button>
+      <button type="button" class="vc-chip" onclick="vcQuick('冬至')">冬至</button>
+      <button type="button" class="vc-chip" onclick="vcQuick('清明')">清明</button>
+      <button type="button" class="vc-chip" onclick="vcQuick('端午')">端午</button>
+      <button type="button" class="vc-chip" onclick="vcQuick('中秋')">中秋</button>
+      <button type="button" class="vc-chip" onclick="vcQuick('普渡')">市場普渡</button>
     </div>
     <div class="vc-actions">
       <button class="vc-done-btn" type="button" onclick="finishVoiceModal()">說完了</button>
@@ -1864,13 +1880,14 @@ function openVoiceModal(mode = 'home', dateStr = null) {
   vm.sessionInterim = '';
   vm.emptyEnds = 0;
 
+  document.querySelector('.voice-card').classList.toggle('note-mode', mode === 'note');
   if (mode === 'note' && dateStr) {
     const info = getDayInfo(dateStr);
     document.getElementById('vcTitle').textContent = `請說 ${info.m}/${info.d} 備註內容`;
     document.getElementById('vcHint').textContent = '例如：蕭家道要1支雞、蕭家道要買蔥一把';
   } else {
-    document.getElementById('vcTitle').textContent = '請說查詢或備註內容';
-    document.getElementById('vcHint').textContent = '例如：「1月28日蕭家道要1支雞」、「幫我找蕭家道12月5日買了什麼」';
+    document.getElementById('vcTitle').textContent = '說話或打字：查詢、記備註';
+    document.getElementById('vcHint').textContent = '例如：「1月5日、5月4日蕭家道各要1件白菜」、「找蕭家道1月的訂單」、「這個月市場休哪幾天」';
   }
 
   updateVoiceModalUI();
@@ -2034,6 +2051,90 @@ function parseRelNoteDate(text) {
   return { dateStr: makeDateStr(idx, dt.getDate()), matchText, word: matchText };
 }
 
+// MULTI_DATE_V1：一句話記好幾天
+// 「1月5日、5月4日、5月8日蕭家道各要1件白菜」「1月5、6、8號…」「1月5日到1月8日每天要…」「下週一、三、五…都要…」
+const MD_N = '[0-9一二三四五六七八九十兩]{1,3}';
+const MD_SEP = '(?:、|,|，|和|跟|及|與|還有|\\s)';
+function parseMultiDates(text) {
+  const now0 = new Date();
+  const mkDs = (month, day) => {
+    if (!(month >= 1 && month <= 12 && day >= 1 && day <= 31)) return null;
+    const y = (month === 12 && now0.getFullYear() === 2026) ? 2026 : 2027;
+    const dt = new Date(y, month - 1, day);
+    if (dt.getMonth() !== month - 1) return null;
+    const idx = monthIndexOf(y, month); return idx === null ? null : makeDateStr(idx, day);
+  };
+  // 一段日子：1月5日到1月8日 / 1月5日到8日
+  const rg = text.match(new RegExp(`(?:(?:2027|116)\\s*年\\s*)?(${MD_N})\\s*月\\s*(${MD_N})\\s*(?:號|日)?\\s*(?:到|至|~|～)\\s*(?:(${MD_N})\\s*月\\s*)?(${MD_N})\\s*(?:號|日)`));
+  if (rg) {
+    const a = mkDs(cnToNum(rg[1]), cnToNum(rg[2])), b = mkDs(rg[3] ? cnToNum(rg[3]) : cnToNum(rg[1]), cnToNum(rg[4]));
+    if (a && b && b > a) {
+      const out = []; const [y, m, d] = a.split('-').map(Number);
+      for (let dt = new Date(y, m - 1, d); dateStrOf(dt) <= b && out.length < 62; dt.setDate(dt.getDate() + 1)) { const ds = dateStrOf(dt); if (inDataRange(ds)) out.push(ds); }
+      return { dates: out, matchText: rg[0] };
+    }
+  }
+  // 好幾個日期：月份可以省略（沿用前一個）
+  const seg = text.match(new RegExp(`(?:(?:2027|116)\\s*年\\s*)?${MD_N}\\s*(?:月|\\/)\\s*${MD_N}\\s*(?:號|日)?(?:\\s*${MD_SEP}+\\s*(?:${MD_N}\\s*(?:月|\\/)\\s*)?${MD_N}\\s*(?:號|日)?)+`));
+  if (seg) {
+    const items = [...seg[0].matchAll(new RegExp(`(?:(${MD_N})\\s*(?:月|\\/)\\s*)?(${MD_N})\\s*(號|日)?`, 'g'))].filter(x => x[0].trim() && !/^(?:2027|116)$/.test(x[2]));
+    let month = null, out = [], matchText = seg[0];
+    const firstHasSuffix = items.length && !!items[0][3];
+    // 例：「1月5日、2件白菜」的「2」不是日期 → 用日字結尾時，最後沒有「日」的去掉
+    while (firstHasSuffix && items.length > 1 && !items[items.length - 1][1] && !items[items.length - 1][3]) {
+      const last = items.pop(); matchText = matchText.slice(0, matchText.lastIndexOf(last[0]));
+      matchText = matchText.replace(new RegExp(`${MD_SEP}+$`), '');
+    }
+    for (const it of items) {
+      if (it[1]) month = cnToNum(it[1]);
+      if (month === null) continue;
+      const ds = mkDs(month, cnToNum(it[2]));
+      if (ds && !out.includes(ds)) out.push(ds);
+    }
+    if (out.length >= 2) return { dates: out, matchText };
+  }
+  // 星期幾：下週一、三、五 / 週一三五
+  const wk = text.match(/(下下|這|本|下)?(?:個)?(禮拜|星期|週|周)([一二三四五六日天](?:\s*(?:、|,|，|和|跟|及)?\s*[一二三四五六日天])+)/);
+  if (wk) {
+    let chars = wk[3].replace(/[^一二三四五六日天]/g, '').split('');
+    const seen = []; for (const c of chars) { if (seen.includes(c)) break; seen.push(c); }
+    const after = text.slice(text.indexOf(wk[0]) + wk[0].length);
+    if (seen.length > 1 && /^[件斤箱包支隻個顆把盒袋份條塊瓶罐公台兩]/.test(after)) seen.pop();   // 「星期三三件」的第二個三是數量
+    if (seen.length >= 2) {
+      const out = seen.map(c => { const r = parseRelNoteDate(`${wk[1] || ''}${wk[2]}${c}`); return r && r.dateStr; }).filter(Boolean);
+      const head = wk[0].match(/^(?:下下|這|本|下)?(?:個)?(?:禮拜|星期|週|周)/)[0];
+      let used = 0, cut = head.length;
+      while (cut < wk[0].length && used < seen.length) { if ('一二三四五六日天'.includes(wk[0][cut])) used++; cut++; }
+      const mt = wk[0].slice(0, cut);
+      if (out.length >= 2) return { dates: [...new Set(out)].sort(), matchText: mt };
+    }
+  }
+  return null;
+}
+function cleanMultiContent(rem) {
+  return rem.replace(/(?:每天都|每天|每一天|每次|各自|各|都|分別)(?=要|買|訂|拿|叫|送|需要)/g, '')
+            .replace(/^(?:每天|都|各)\s*/, '').trim();
+}
+function saveMultiNote(dates, content, confirmed) {
+  if (dates.length > 10 && !confirmed) {
+    window._pendingMulti = { dates, content };
+    showToast(`要記到 ${dates.length} 天嗎？`, `「${escapeHtml(content)}」<br>${dates[0].slice(5).replace('-','/')} 起共 <b>${dates.length}</b> 天，確定才會記。`, '',
+      `<button class="chip-btn primary" type="button" onclick="saveMultiNote(window._pendingMulti.dates, window._pendingMulti.content, true)">確定記 ${dates.length} 天</button>
+       <button class="chip-btn" type="button" onclick="hideToast()">取消</button>`, 0);
+    return;
+  }
+  lastNoteUndo = { multi: dates.map(ds => ({ dateStr: ds, prev: state.notes[ds] || '' })) };
+  dates.forEach(ds => { const prev = state.notes[ds] || ''; state.notes[ds] = prev ? `${prev}\n${content}` : content; });
+  saveState();
+  jumpToDate(dates[0], false);
+  const list = dates.map(ds => { const i = getDayInfo(ds); return `${i.m}/${i.d}（${WEEKDAYS[i.wd]}）`; });
+  const closed = dates.filter(ds => getDayInfo(ds).mktOff).map(ds => { const i = getDayInfo(ds); return `${i.m}/${i.d}`; });
+  const warn = closed.length ? `⚠️ 注意：${closed.join('、')} 市場公休！` : '';
+  showToast(`✅ 已記到 ${dates.length} 天`, `${list.join('、')}<br>每天都記：「${escapeHtml(content)}」<br><small>有錯請按 ↩️ 復原（${dates.length} 天一起取消）</small>`, warn,
+    `<button class="chip-btn" type="button" onclick="undoLastNote()">↩️ 復原</button>`, 12000);
+  speak(`已幫您記到${dates.length}天：${dates.map(ds => { const i = getDayInfo(ds); return `${i.m}月${i.d}日`; }).join('、')}，${content}。${warn.replace(/⚠️/g, '')}`);
+}
+
 function extractRemainderAfterDate(text, matchText) {
   return text
     .replace(matchText, ' ')
@@ -2061,6 +2162,14 @@ function handleCommand(rawText) {
   if (handleFind(text)) return;   // MC_V1: 「幫我找蕭家道12月5日買了什麼」
 
   const hasExplicitNoteKw = /(?:備註|記一下|記錄|記事|提醒)/.test(text);
+  const multi = parseMultiDates(text);
+  if (multi && multi.dates.length >= 2) {
+    const rem = extractRemainderAfterDate(text, multi.matchText);
+    if (hasExplicitNoteKw || !isPureQueryRemainder(rem)) {
+      saveMultiNote(multi.dates, cleanMultiContent(rem) || '（語音備註）');
+      return;
+    }
+  }
   const parsedDate = parseMonthDay(text) || parseRelNoteDate(text);
 
   if (parsedDate) {
@@ -2191,6 +2300,13 @@ function findHolidayByName(text) {
 
 function undoLastNote() {
   if (!lastNoteUndo) return;
+  if (lastNoteUndo.multi) {
+    lastNoteUndo.multi.forEach(({ dateStr, prev }) => { if (prev) state.notes[dateStr] = prev; else delete state.notes[dateStr]; });
+    const first = lastNoteUndo.multi[0].dateStr;
+    lastNoteUndo = null; saveState(); renderCalendar(first); hideToast();
+    showToast('↩️ 已復原', '這幾天的備註都還原了', '', '', 2200);
+    return;
+  }
   const { dateStr, prev } = lastNoteUndo;
   if (prev) state.notes[dateStr] = prev;
   else delete state.notes[dateStr];
@@ -2582,7 +2698,7 @@ function renderList(flashDateStr) {
    ========================================================= */
 const FIND_VERB = /(找|查|搜|翻一下|看一下|看看|訂單)/;
 const FIND_ASK = /(買|訂|要|叫|拿|記|寫)(了|過)?(些)?(什麼|甚麼|啥|多少|幾)|什麼時候|哪一?天|哪幾天|幾號|上次|上一次|最近|有什麼|有啥|有哪些|記了什麼/;
-const FIND_FILLER = /(訂單|訂購|所有的|所有|全部的|全部|請|幫我|幫忙|麻煩|可以|能不能|找一下|找找|找|查一下|查查|查詢|查|搜尋|搜|翻一下|看一下|看看|一下|紀錄|記錄|備註|那天|當天|那一天|時候|什麼|甚麼|啥|東西|多少|幾號|幾|哪一天|哪天|哪幾天|哪些|上一次|上次|最近|有沒有|沒有|有|買了|買過|買|訂了|訂過|訂|要了|要過|要|叫了|叫過|叫|拿了|拿過|拿|記了|寫了|誰|是|的|了|過|些|嗎|呢|啊|吧|喔|哦|？|\?|，|,|。|！|!|、|\s)/g;
+const FIND_FILLER = /(找出來|找出|找到|查出來|查出|搜出|幫我找|訂單|訂購|所有的|所有|全部的|全部|請|幫我|幫忙|麻煩|可以|能不能|找一下|找找|找|查一下|查查|查詢|查|搜尋|搜|翻一下|看一下|看看|一下|紀錄|記錄|備註|那天|當天|那一天|時候|什麼|甚麼|啥|東西|多少|幾號|幾|哪一天|哪天|哪幾天|哪些|上一次|上次|最近|有沒有|沒有|有|買了|買過|買|訂了|訂過|訂|要了|要過|要|叫了|叫過|叫|拿了|拿過|拿|記了|寫了|誰|是|的|了|過|些|嗎|呢|啊|吧|喔|哦|？|\?|，|,|。|！|!|、|\s)/g;
 // 語音常聽錯的同音字（左邊都當成同一個字比對）
 const SOUND_ALIKE = ['蕭肖小筱孝曉', '家佳加嘉傢', '道到導稻悼', '陳程成誠城', '林琳霖鄰', '張章彰', '黃煌皇凰', '王汪旺', '李里理裡禮', '吳武伍午', '劉留柳流', '許徐', '鄭正政證', '謝蟹', '蔡菜才財', '楊陽洋羊', '雞機基', '蔥聰匆', '肉入', '先仙鮮', '生升聲', '姨移宜', '豬朱珠諸', '腳角餃', '魚于余俞瑜', '蝦瞎', '蛋但淡', '油尤由', '糖唐堂湯', '醬將江姜薑', '蒜算', '瓜刮', '豆逗', '麵面', '粉份分', '闆板版'];
 const SOUND_MAP = (() => { const m = {}; SOUND_ALIKE.forEach(g => [...g].forEach(ch => { m[ch] = g[0]; })); return m; })();
@@ -2789,6 +2905,12 @@ function handleClosureQuery(text) {
   }
   const pork = /(豬肉|肉攤|豬)/.test(text);
   const both = pork && /(市場|菜市)/.test(text);
+  showClosureList(dr, both ? 'both' : (pork ? 'pork' : 'mkt'), text);
+  return true;
+}
+function showClosureList(dr, kind, heard, navM0) {
+  const pork = kind !== 'mkt', both = kind === 'both';
+  const text = heard || '';
   const days = [];
   const [fy, fm, fd] = dr.from.split('-').map(Number);
   for (let dt = new Date(fy, fm - 1, fd); dateStrOf(dt) <= dr.to; dt.setDate(dt.getDate() + 1)) {
@@ -2802,7 +2924,7 @@ function handleClosureQuery(text) {
   const anyData = inRange(dr.from) || inRange(dr.to);
   if (!anyData) {
     showToast('📅 沒有資料', `行事曆目前只有 2026/12～2027/12 的資料。`, '', '', 5000);
-    return true;
+    return;
   }
   const rows = days.map(i => {
     const tags = [];
@@ -2818,13 +2940,28 @@ function handleClosureQuery(text) {
       <div class="sheet-title">📅 ${what}公休</div>
       <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
     </div>
-    <div class="find-heard">聽到：「${escapeHtml(text)}」</div>
+    ${navM0 !== undefined ? `<div class="btn-row" style="margin-bottom:8px"><button class="btn-full btn-secondary" type="button" ${navM0 <= MIN_MONTH ? 'disabled' : ''} onclick="openClosureMonth(${navM0 - 1},'${kind}')">‹ 上個月</button><button class="btn-full btn-secondary" type="button" ${navM0 >= MAX_MONTH ? 'disabled' : ''} onclick="openClosureMonth(${navM0 + 1},'${kind}')">下個月 ›</button></div>` : `<div class="find-heard">聽到：「${escapeHtml(text)}」</div>`}
     <div class="find-head">${dr.label}${what}休 <b>${days.length}</b> 天${days.length ? '：' : '，天天有開 ✅'}</div>
     <div class="search-list">${rows}</div>
     ${pork ? '' : '<div class="find-heard">想看豬肉攤：說「豬肉的休市時間」。</div>'}
   `, false);
   speak(days.length ? `${dr.label}${what}休${days.length}天：${sayDays}。` : `${dr.label}${what}天天有開。`);
-  return true;
+}
+function openClosureMonth(m0, kind) {
+  const [y, m] = ymOf(m0);
+  const end = new Date(y, m, 0).getDate();
+  showClosureList({ from: makeDateStr(m0, 1), to: makeDateStr(m0, end), label: `${y}年${m}月` }, kind, '', m0);
+}
+function vcQuick(what) {
+  cancelVoiceModal();
+  if (what === 'mkt' || what === 'pork') { openClosureMonth(state.month, what); return; }
+  handleCommand(what);
+}
+function switchToTyping() {
+  const cur = vm.typeMode ? '' : getVoiceModalFullText();
+  stopVoiceRecInstance();
+  enterTypeMode('直接打字，打完按「說完了」');
+  if (cur) document.getElementById('vcInput').value = cur;
 }
 
 function handleFind(text) {
