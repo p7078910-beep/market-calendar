@@ -1,0 +1,2724 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-font="normal">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#B82925">
+  <meta name="description" content="市場行事曆：中壢青果市場與豬肉攤公休、農曆、節氣、國定假日，可用語音記事與查詢">
+  <title>市場行事曆</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="市場行事曆">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+    :root {
+      --bg: #F7F6F2;
+      --surface: #FFFFFF;
+      --surface-2: #F0EFE9;
+      --text: #222220;
+      --text-sub: #66635B;
+      --border: #DDD8CC;
+      --header-bg: #FFFFFF;
+      --red: #C62828;
+      --wk-red-bg: #B82925;
+      --wk-gray-bg: #5B5E63;
+      --market-bg: #FBE588;
+      --market-border: #E5C852;
+      --pork-color: #D81B60;
+      --pork-bg: #FCE4EC;
+      --both-bg: #C62828;
+      --open-bg: #1B8A4B;
+      --gold: #9A6B00;
+      --gold-dot: #D49B00;
+      --blue-dot: #1976D2;
+      --danger-soft: #FDECEA;
+      --danger-border: #F5C2C0;
+      --shadow: 0 8px 28px rgba(0,0,0,0.14);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+      /* Font Scale: Standard (normal) */
+      --fs-title: 18px;
+      --fs-legend: 11.5px;
+      --fs-wk: 13px;
+      --fs-day: clamp(18px, 4.8vw, 24px);
+      --fs-sub: clamp(9.5px, 2.5vw, 11.5px);
+      --fs-pill: clamp(9px, 2.3vw, 10.5px);
+      --fs-bar: 13.5px;
+      --fs-ui: 14.5px;
+      --fs-ui-sub: 12.5px;
+      --fs-detail-title: 24px;
+      --fs-detail-body: 14.5px;
+      --fs-input: 16px;
+      --fs-vc-title: 21px;
+      --fs-vc-text: 19px;
+      --cell-pad: 4px 2px 4px;
+    }
+    [data-font="large"] {
+      --fs-title: 20px;
+      --fs-legend: 12.5px;
+      --fs-wk: 14.5px;
+      --fs-day: clamp(21px, 5.5vw, 28px);
+      --fs-sub: clamp(11px, 2.85vw, 13px);
+      --fs-pill: clamp(10px, 2.55vw, 11.5px);
+      --fs-bar: 14.5px;
+      --fs-ui: 16px;
+      --fs-ui-sub: 13.5px;
+      --fs-detail-title: 27px;
+      --fs-detail-body: 16.5px;
+      --fs-input: 18px;
+      --fs-vc-title: 23px;
+      --fs-vc-text: 22px;
+      --cell-pad: 3px 1px 3px;
+    }
+    [data-font="xlarge"] {
+      --fs-title: 21px;
+      --fs-legend: 13px;
+      --fs-wk: 15.5px;
+      --fs-day: clamp(23px, 6.1vw, 31px);
+      --fs-sub: clamp(12px, 3.1vw, 14px);
+      --fs-pill: clamp(10.5px, 2.75vw, 12.5px);
+      --fs-bar: 15px;
+      --fs-ui: 17.5px;
+      --fs-ui-sub: 14.5px;
+      --fs-detail-title: 30px;
+      --fs-detail-body: 18.5px;
+      --fs-input: 20px;
+      --fs-vc-title: 25px;
+      --fs-vc-text: 24px;
+      --cell-pad: 2px 1px 2px;
+    }
+    [data-theme="dark"] {
+      --bg: #141517;
+      --surface: #1D1F23;
+      --surface-2: #272A30;
+      --text: #ECECE9;
+      --text-sub: #9EA2AA;
+      --border: #32363E;
+      --header-bg: #1A1C20;
+      --red: #FF7A7A;
+      --wk-red-bg: #8E2424;
+      --wk-gray-bg: #363940;
+      --market-bg: #4A3E15;
+      --market-border: #7A6520;
+      --pork-color: #FF80AB;
+      --pork-bg: #4A1F31;
+      --both-bg: #C62828;
+      --open-bg: #239B56;
+      --gold: #E5B84B;
+      --gold-dot: #E5B84B;
+      --blue-dot: #64B5F6;
+      --danger-soft: #431E20;
+      --danger-border: #7B3338;
+      --shadow: 0 10px 32px rgba(0,0,0,0.55);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+    .app {
+      display: flex; flex-direction: column;
+      height: 100dvh; width: 100%; max-width: 680px;
+      margin: 0 auto; background: var(--bg);
+      position: relative;
+    }
+    /* LINE warning strip */
+    .line-strip {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      background: #06C755; color: #fff; padding: calc(6px + var(--safe-top)) 12px 6px;
+      font-size: 12px; font-weight: 600; flex-shrink: 0;
+    }
+    .line-strip.show { display: flex; }
+    .line-strip button {
+      background: #fff; color: #059641; border: none; border-radius: 999px;
+      padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    /* Top Header */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(7px + var(--safe-top)) 8px 6px;
+      background: var(--header-bg); border-bottom: 1px solid var(--border);
+      flex-shrink: 0; gap: 4px;
+    }
+    .line-strip.show + .topbar { padding-top: 7px; }
+    .month-nav { display: flex; align-items: center; gap: 0px; min-width: 0; }
+    .icon-btn {
+      background: transparent; border: none; color: var(--text);
+      width: 34px; height: 34px; border-radius: 10px; font-size: 18px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background .15s; flex-shrink: 0;
+    }
+    .icon-btn:active { background: var(--surface-2); }
+    .month-title-btn {
+      background: transparent; border: none; color: var(--text);
+      font-size: var(--fs-title); font-weight: 800; padding: 4px 5px; border-radius: 10px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+      letter-spacing: 0.2px; white-space: nowrap;
+    }
+    .month-title-btn:active { background: var(--surface-2); }
+    .month-title-btn .roc { font-size: 11.5px; font-weight: 600; color: var(--text-sub); }
+    @media (max-width: 480px) {
+      .month-title-btn .roc { display: none; }
+      .icon-btn { width: 30px; height: 32px; font-size: 16.5px; }
+      .month-title-btn { font-size: 17px; padding: 4px 3px; }
+    }
+    .top-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .font-ctrl {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-right: 2px; flex-shrink: 0;
+    }
+    .font-ctrl-label {
+      font-size: 11.5px; font-weight: 700; color: var(--text-sub);
+      white-space: nowrap; cursor: pointer;
+    }
+    .font-cycle-btn {
+      height: 30px; padding: 0 8px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .font-cycle-btn:active { filter: brightness(0.92); }
+
+    /* Compact Legend Bar */
+    .legend-bar {
+      min-height: 26px; display: flex; align-items: center; justify-content: center; gap: 12px;
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+      font-size: var(--fs-legend); color: var(--text-sub); flex-shrink: 0; padding: 3px 6px;
+    }
+    [data-font="xlarge"] .legend-bar { gap: 8px; }
+    .lg-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .lg-swatch-mkt {
+      width: 12px; height: 12px; border-radius: 3px;
+      background: var(--market-bg); border: 1px solid var(--market-border);
+      display: inline-block; flex-shrink: 0;
+    }
+    .lg-swatch-pork {
+      width: 12px; height: 12px; border-radius: 99px;
+      background: var(--pork-color); display: inline-block; flex-shrink: 0;
+    }
+    .lg-red { color: var(--red); font-weight: 800; }
+
+    /* Weekday Header */
+    .weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      flex-shrink: 0; gap: 1px; background: var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .wk {
+      text-align: center; padding: 5px 0; font-size: var(--fs-wk); font-weight: 800;
+      color: #fff; background: var(--wk-gray-bg); letter-spacing: 1px;
+    }
+    .wk.sun, .wk.sat { background: var(--wk-red-bg); }
+
+    /* Calendar Viewport with Swipe */
+    .cal-viewport {
+      flex: 1; min-height: 0; position: relative; overflow: hidden;
+      touch-action: pan-y; background: var(--border);
+    }
+    .cal-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      width: 100%; height: 100%; gap: 1px; background: var(--border);
+      will-change: transform;
+    }
+    .cal-grid.rows-5 { grid-template-rows: repeat(5, 1fr); }
+    .cell {
+      background: var(--surface); position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: var(--cell-pad); cursor: pointer; overflow: hidden;
+      transition: background .12s;
+    }
+    .cell.empty { background: var(--bg); cursor: default; opacity: 0.55; }
+    .cell.mkt-off { background: var(--market-bg); }
+    .cell.today { box-shadow: inset 0 0 0 2px var(--blue-dot); }
+    .cell.flash {
+      animation: cellPulse 1.4s ease-out 2;
+      z-index: 2;
+    }
+    @keyframes cellPulse {
+      0% { box-shadow: inset 0 0 0 3px #D32F2F, 0 0 0 0 rgba(211,47,47,0.45); }
+      50% { box-shadow: inset 0 0 0 3px #FF9800, 0 0 0 8px rgba(255,152,0,0); }
+      100% { box-shadow: inset 0 0 0 2px #D32F2F; }
+    }
+    .cell-top {
+      width: 100%; display: flex; flex-direction: column; align-items: center; line-height: 1.05;
+      margin-top: 1px; min-height: 0;
+    }
+    .day-num {
+      font-size: var(--fs-day); font-weight: 800; color: var(--text);
+      font-variant-numeric: tabular-nums; line-height: 1.05;
+    }
+    .cell.is-red .day-num { color: var(--red); }
+    .sub-txt {
+      font-size: var(--fs-sub); color: var(--text-sub);
+      margin-top: 1px; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; text-align: center; padding: 0 1px; line-height: 1.12;
+    }
+    .sub-txt.holiday { color: var(--red); font-weight: 700; }
+    .sub-txt.solar { color: #2E6B3E; font-weight: 700; }
+    [data-theme="dark"] .sub-txt.solar { color: #7FD195; }
+    .sub-txt.lunar-special { color: var(--gold); font-weight: 700; }
+    .gold-dot {
+      display: inline-block; width: 4px; height: 4px; border-radius: 50%;
+      background: var(--gold-dot); vertical-align: middle; margin-right: 1px;
+    }
+    .cell-badges {
+      display: flex; align-items: center; justify-content: center; gap: 2px;
+      width: 100%; min-height: 15px; margin-top: auto; flex-shrink: 0;
+    }
+    .pill {
+      font-size: var(--fs-pill); font-weight: 800;
+      padding: 1px 5px; border-radius: 999px; line-height: 1.25;
+      white-space: nowrap; letter-spacing: 0.2px;
+    }
+    .pill-both { background: var(--both-bg); color: #fff; }
+    .pill-mkt { background: #9E6E00; color: #fff; }
+    .pill-pork { background: var(--pork-color); color: #fff; }
+    .pill-open { background: var(--open-bg); color: #fff; }
+
+    .note-dot {
+      position: absolute; top: 3px; right: 3px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--blue-dot);
+    }
+    .order-mark {
+      position: absolute; bottom: 2px; right: 3px;
+      font-size: 10px; line-height: 1;
+    }
+    .order-sec { margin-top: 14px; }
+    .order-sec-title { font-weight: 800; font-size: var(--fs-ui); margin-bottom: 8px; }
+    .order-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      background: var(--surface-2); margin-bottom: 8px;
+    }
+    .order-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .order-card-head b { font-size: var(--fs-ui); }
+    .order-card-head small { color: var(--text-sub); font-size: var(--fs-ui-sub); }
+    .order-status { font-size: var(--fs-ui-sub); color: var(--text-sub); margin-bottom: 6px; }
+    #manualCopyBox { width: 100%; min-height: 160px; box-sizing: border-box; font-size: 14px; }
+    .order-card pre {
+      margin: 0; white-space: pre-wrap; word-break: break-word; font-family: inherit;
+      font-size: var(--fs-ui-sub); color: var(--text); user-select: text;
+    }
+    .vc-transcript[contenteditable="true"] {
+      background: rgba(255,255,255,0.08); border: 1.5px solid #6A605C; border-radius: 12px;
+      padding: 10px 12px; outline: none; -webkit-user-select: text; user-select: text;
+    }
+    .edit-mark {
+      position: absolute; top: 2px; left: 3px;
+      font-size: 9px; opacity: 0.7; color: var(--text-sub);
+    }
+
+    /* Bottom Action Bar (Search | Voice | Clear Month) */
+    .bottom-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      background: var(--header-bg); border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .btn-search {
+      flex: 27; height: 44px; border-radius: 999px; padding: 0 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: var(--fs-bar); font-weight: 700; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .btn-voice {
+      flex: 45; height: 44px; border-radius: 999px; padding: 0 10px;
+      border: none; background: var(--wk-red-bg); color: #fff;
+      font-size: var(--fs-bar); font-weight: 800; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      box-shadow: 0 3px 10px rgba(184,41,37,0.28);
+      transition: transform .1s, background .15s;
+    }
+    .btn-voice:active { transform: scale(0.98); filter: brightness(0.95); }
+    .btn-clear-month {
+      flex: 28; height: 44px; border-radius: 999px; padding: 0 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text-sub);
+      font-size: var(--fs-bar); font-weight: 700; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      transition: all .15s;
+    }
+    .btn-clear-month.has-data {
+      background: var(--danger-soft); color: var(--red); border-color: var(--danger-border);
+      font-weight: 800;
+    }
+    .btn-search:active, .btn-clear-month:active { filter: brightness(0.94); }
+
+    /* Floating Voice / Query Result Toast Card */
+    .result-toast {
+      position: fixed; left: 50%; bottom: calc(68px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      width: calc(100% - 24px); max-width: 640px;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: var(--shadow); padding: 12px 14px;
+      z-index: 125; opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s;
+    }
+    .result-toast.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+    .rt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .rt-title { font-size: var(--fs-ui); font-weight: 800; }
+    .rt-body { font-size: var(--fs-detail-body); line-height: 1.5; color: var(--text); }
+    .rt-warn {
+      margin-top: 6px; padding: 6px 9px; border-radius: 8px;
+      background: #FFF3CD; color: #7C5200; font-size: var(--fs-ui-sub); font-weight: 700;
+    }
+    [data-theme="dark"] .rt-warn { background: #4A380D; color: #FFD97D; }
+    .rt-actions { display: flex; gap: 8px; margin-top: 8px; justify-content: flex-end; }
+    .chip-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 999px; padding: 6px 12px; font-size: var(--fs-ui-sub); font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .chip-btn.primary { background: var(--wk-red-bg); color: #fff; border-color: transparent; }
+    .chip-btn.danger { background: var(--danger-soft); color: var(--red); border-color: var(--danger-border); }
+    .chip-btn.pork { background: var(--pork-bg); color: var(--pork-color); border-color: var(--pork-color); }
+    .search-summary {
+      font-size: var(--fs-ui-sub); font-weight: 700; color: var(--pork-color);
+      background: var(--pork-bg); border-radius: 10px; padding: 8px 11px; line-height: 1.45;
+    }
+
+    /* Dedicated Voice Modal Overlay */
+    .voice-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      z-index: 140; display: none; align-items: flex-end; justify-content: center;
+      padding: 16px 14px calc(22px + var(--safe-bottom));
+      backdrop-filter: blur(3px);
+    }
+    .voice-overlay.show { display: flex; }
+    .voice-card {
+      width: 100%; max-width: 520px;
+      background: #1C1918; color: #F5F2EE;
+      border: 2px solid #E8746B; border-radius: 22px;
+      padding: 22px 20px 18px;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.6);
+      animation: voicePop .18s ease-out;
+    }
+    @keyframes voicePop {
+      from { transform: translateY(28px) scale(0.97); opacity: 0.4; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .vc-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .vc-title {
+      font-size: var(--fs-vc-title); font-weight: 900; color: #FFFFFF; letter-spacing: 0.4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .vc-dot {
+      width: 11px; height: 11px; border-radius: 50%; background: #F07167;
+      display: inline-block; flex-shrink: 0;
+    }
+    .vc-dot.active { animation: vcPulse 1.1s infinite; }
+    .vc-dot.paused { background: #F5B041; animation: none; }
+    @keyframes vcPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(240,113,103,0.75); }
+      50% { box-shadow: 0 0 0 9px rgba(240,113,103,0); }
+    }
+    .vc-hint {
+      font-size: var(--fs-ui); line-height: 1.55; color: #ABA49D;
+      margin-bottom: 16px;
+    }
+    .vc-transcript {
+      min-height: 68px; max-height: 180px; overflow-y: auto;
+      font-size: var(--fs-vc-text); font-weight: 700; line-height: 1.55; color: #FFFDF9;
+      margin-bottom: 10px; word-break: break-word; white-space: pre-wrap;
+      user-select: text;
+    }
+    .vc-transcript.placeholder { color: #D8D1C9; font-weight: 600; }
+    .vc-substatus {
+      font-size: var(--fs-ui-sub); color: #F2A29B; min-height: 20px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .vc-mini-btn {
+      background: #2E2928; color: #F5EFEA; border: 1px solid #4A4240;
+      border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .vc-actions {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .vc-done-btn {
+      flex: 3; height: 52px; border-radius: 16px; border: none;
+      background: #F07167; color: #FFFFFF;
+      font-size: 18px; font-weight: 900; cursor: pointer;
+      letter-spacing: 1px; transition: filter .12s, transform .1s;
+    }
+    .vc-done-btn:active { filter: brightness(0.92); transform: scale(0.985); }
+    .vc-cancel-btn {
+      flex: 1.05; height: 52px; border-radius: 16px;
+      border: 1px solid #433D3B; background: #2B2726; color: #E2DCD6;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .vc-cancel-btn:active { background: #3A3432; }
+
+    /* Modal / Bottom Sheet Base */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.48);
+      z-index: 80; display: none; align-items: flex-end; justify-content: center;
+      backdrop-filter: blur(2px);
+    }
+    .overlay.show { display: flex; }
+    .overlay.fullscreen {
+      align-items: stretch;
+      background: var(--bg);
+      backdrop-filter: none;
+    }
+    .sheet {
+      width: 100%; max-width: 680px; max-height: 86dvh;
+      background: var(--surface); color: var(--text);
+      border-radius: 20px 20px 0 0; padding: 14px 16px calc(18px + var(--safe-bottom));
+      overflow-y: auto; box-shadow: var(--shadow);
+      animation: slideUp .2s ease-out;
+    }
+    .sheet.fullscreen {
+      width: 100%; max-width: 680px;
+      height: 100dvh; max-height: 100dvh;
+      border-radius: 0; padding: 0;
+      display: flex; flex-direction: column;
+      overflow: hidden; box-shadow: none;
+      background: var(--surface);
+      animation: fadeInFull .16s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeInFull { from { transform: translateY(16px); opacity: 0.7; } to { transform: translateY(0); opacity: 1; } }
+    .sheet-handle {
+      width: 40px; height: 4px; border-radius: 99px;
+      background: var(--border); margin: 0 auto 12px;
+    }
+    .sheet-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+    }
+    .sheet-title { font-size: calc(var(--fs-ui) + 3.5px); font-weight: 800; }
+    .close-btn {
+      background: var(--surface-2); border: none; color: var(--text);
+      width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Segmented Font Size Switcher in Menu */
+    .seg-group {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--surface-2); padding: 4px; border-radius: 14px;
+      margin: 6px 0 12px; border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--text);
+      padding: 9px 6px; border-radius: 10px; cursor: pointer;
+      font-weight: 800; transition: all .15s;
+    }
+    .seg-btn.active {
+      background: var(--wk-red-bg); color: #fff;
+      box-shadow: 0 2px 8px rgba(184,41,37,0.28);
+    }
+
+    /* Fullscreen Day Detail Layout */
+    .fs-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: calc(10px + var(--safe-top)) 12px 10px;
+      background: var(--header-bg); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .fs-back-btn {
+      border: none; background: var(--surface-2); color: var(--text);
+      border-radius: 999px; padding: 7px 14px; font-size: var(--fs-ui); font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .fs-day-nav { display: flex; align-items: center; gap: 6px; }
+    .fs-body {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 14px 16px 16px;
+      display: flex; flex-direction: column;
+    }
+    .fs-date-title {
+      font-size: var(--fs-detail-title); font-weight: 900; margin: 0 0 8px; letter-spacing: 0.2px;
+    }
+    .fs-footer {
+      padding: 10px 16px calc(14px + var(--safe-bottom));
+      background: var(--header-bg); border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Day Detail Sheet Elements */
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .info-tag {
+      font-size: var(--fs-ui-sub); font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-2); color: var(--text);
+    }
+    .info-tag.red { background: #FDECEA; color: #B82925; }
+    [data-theme="dark"] .info-tag.red { background: #4A1E1E; color: #FF9494; }
+    .info-tag.green { background: #E6F4EA; color: #1B8A4B; }
+    [data-theme="dark"] .info-tag.green { background: #193C27; color: #7EE2A8; }
+    .status-box {
+      background: var(--surface-2); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+      font-size: var(--fs-detail-body); line-height: 1.6;
+    }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 0; border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-of-type { border-bottom: none; }
+    .toggle-title { font-weight: 700; font-size: var(--fs-ui); }
+    .toggle-sub { font-size: var(--fs-ui-sub); color: var(--text-sub); margin-top: 2px; }
+    .switch {
+      position: relative; width: 48px; height: 28px; flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background: #B0B5BD;
+      border-radius: 99px; transition: .2s;
+    }
+    .slider:before {
+      content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px;
+      background: #fff; border-radius: 50%; transition: .2s;
+    }
+    .switch input:checked + .slider.mkt { background: #D4A017; }
+    .switch input:checked + .slider.pork { background: var(--pork-color); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .note-box {
+      margin-top: 14px; flex: 1; display: flex; flex-direction: column; min-height: 170px;
+    }
+    .note-label-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .note-label-title { font-size: var(--fs-ui); font-weight: 800; }
+    .note-label-actions { display: inline-flex; align-items: center; gap: 6px; }
+    .dictate-status {
+      display: none; font-size: var(--fs-ui-sub); line-height: 1.45; font-weight: 600;
+      padding: 8px 11px; border-radius: 10px; margin-bottom: 8px;
+      background: #E6F4EA; color: #137333;
+      align-items: center; justify-content: space-between; gap: 8px;
+    }
+    [data-theme="dark"] .dictate-status { background: #173824; color: #81E6A6; }
+    .dictate-status.show { display: flex; }
+    .dictate-status.warn { background: #FFF3CD; color: #7C5200; }
+    [data-theme="dark"] .dictate-status.warn { background: #4A380D; color: #FFD97D; }
+
+    textarea, input[type="text"] {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 12px;
+      background: var(--bg); color: var(--text); padding: 12px 13px;
+      font-size: var(--fs-input); font-family: inherit; user-select: text; line-height: 1.5;
+    }
+    textarea { flex: 1; min-height: 120px; resize: vertical; }
+    textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--wk-red-bg); }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-col { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .btn-full {
+      flex: 1; min-height: 46px; padding: 10px 12px; border-radius: 12px; border: none;
+      font-size: var(--fs-ui); font-weight: 800; cursor: pointer;
+    }
+    .btn-primary { background: var(--wk-red-bg); color: #fff; }
+    .btn-danger-outline {
+      background: var(--danger-soft); color: var(--red); border: 1.5px solid var(--danger-border);
+    }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    /* Month Picker Grid */
+    .month-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px;
+    }
+    .m-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 6px;
+      background: var(--surface-2); color: var(--text); text-align: center;
+      cursor: pointer; font-weight: 800; font-size: var(--fs-ui);
+    }
+    .m-card.active { background: var(--wk-red-bg); color: #fff; border-color: transparent; }
+    .m-card small { display: block; font-size: 11.5px; font-weight: 500; opacity: 0.85; margin-top: 2px; }
+
+    /* Menu List */
+    .menu-item {
+      width: 100%; text-align: left; background: transparent; border: none;
+      border-bottom: 1px solid var(--border); padding: 13px 4px; color: var(--text);
+      font-size: var(--fs-ui); font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-item small { color: var(--text-sub); font-size: var(--fs-ui-sub); font-weight: 500; white-space: nowrap; }
+    .menu-sec { font-size: 12px; font-weight: 800; color: var(--text-sub); margin: 12px 0 4px; text-transform: uppercase; }
+
+    /* Search & Notes List */
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .search-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .search-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      background: var(--surface-2); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .search-item strong { font-size: var(--fs-ui); display: block; }
+    .search-item span { font-size: var(--fs-ui-sub); color: var(--text-sub); }
+
+    /* Icon Previewer */
+    .icon-preview-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0;
+    }
+    .wp-card {
+      border-radius: 16px; padding: 16px 10px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .wp-light { background: linear-gradient(135deg, #DCEEFB, #F8E8EE); color: #222; }
+    .wp-dark { background: linear-gradient(135deg, #1E2430, #0F1117); color: #eee; }
+    .wp-card img { width: 68px; height: 68px; border-radius: 16px; box-shadow: 0 6px 14px rgba(0,0,0,0.22); }
+    .wp-card span { font-size: 12px; font-weight: 700; }
+
+    /* iOS Floating Arrow Guide */
+    .ios-guide {
+      position: fixed; left: 50%; bottom: calc(14px + var(--safe-bottom));
+      transform: translateX(-50%); width: calc(100% - 24px); max-width: 420px;
+      background: rgba(28, 30, 34, 0.96); color: #fff; border-radius: 18px;
+      padding: 14px 16px; z-index: 95; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      display: none;
+    }
+    .ios-guide.show { display: block; }
+    .ios-arrow {
+      text-align: center; font-size: 26px; margin-top: 6px; line-height: 1;
+      animation: bounceDown 1s infinite;
+    }
+    @keyframes bounceDown {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(7px); }
+    }
+
+    /* Android Install Banner */
+
+    /* ===== MC_V1: standalone app additions ===== */
+    [data-font="xxlarge"] {
+      --fs-title: 23px; --fs-legend: 14px; --fs-wk: 17px;
+      --fs-day: clamp(25px, 6.6vw, 34px); --fs-sub: clamp(13px, 3.4vw, 15px); --fs-pill: clamp(11px, 2.9vw, 13px);
+      --fs-bar: 17px; --fs-ui: 20px; --fs-ui-sub: 16px; --fs-detail-title: 33px; --fs-detail-body: 21px;
+      --fs-input: 22px; --fs-vc-title: 27px; --fs-vc-text: 26px; --cell-pad: 2px 1px 2px;
+    }
+    [data-font="xxlarge"] .legend-bar { gap: 8px; }
+    [data-font="xlarge"] .bottom-bar button, [data-font="xxlarge"] .bottom-bar button { height: 54px; }
+    [data-font="xxlarge"] .font-cycle-btn, [data-font="xlarge"] .font-cycle-btn { font-size: 15px; height: 34px; }
+    .font-cycle-btn b { font-size: 1.15em; margin-right: 3px; }
+    .cal-list { display: none; position: absolute; inset: 0; overflow-y: auto; background: var(--bg); -webkit-overflow-scrolling: touch; }
+    body.view-list .cal-list { display: block; }
+    body.view-list .cal-grid, body.view-list .weekdays { display: none; }
+    .lrow { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 14px; cursor: pointer; min-height: 64px; }
+    .lrow.mkt-off { background: var(--market-bg); }
+    .lrow.today { box-shadow: inset 5px 0 0 var(--wk-red-bg); }
+    .lrow.flash { animation: lflash 1.4s ease 2; }
+    @keyframes lflash { 50% { background: #FFE3BF; } }
+    .ld { width: 64px; flex-shrink: 0; text-align: center; line-height: 1.1; }
+    .ld b { display: block; font-size: calc(var(--fs-day) * 1.15); font-weight: 900; }
+    .ld small { font-size: var(--fs-ui-sub); color: var(--text-sub); font-weight: 700; }
+    .lrow.is-red .ld b, .lrow.is-red .ld small { color: var(--red); }
+    .lc { flex: 1; min-width: 0; }
+    .lt { font-size: var(--fs-ui); font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .lt .pill { font-size: var(--fs-ui-sub); padding: 2px 8px; }
+    .lt .lunar { color: var(--text-sub); font-weight: 600; font-size: var(--fs-ui-sub); }
+    .ln { margin-top: 6px; font-size: var(--fs-ui); white-space: pre-wrap; word-break: break-word; color: var(--text); background: rgba(255,255,255,.55); border-radius: 8px; padding: 6px 8px; }
+    [data-theme="dark"] .ln { background: rgba(0,0,0,.2); }
+    .lrow.today .ld b::after { content: '今天'; display: block; font-size: 12px; color: #fff; background: var(--wk-red-bg); border-radius: 99px; padding: 1px 0; margin-top: 3px; }
+    .install-strip { display: none; align-items: center; gap: 8px; background: #F08A0B; color: #fff; padding: calc(8px + var(--safe-top)) 10px 8px; font-size: var(--fs-ui-sub); font-weight: 800; flex-shrink: 0; }
+    .install-strip.show { display: flex; }
+    .install-strip.show + .topbar { padding-top: 7px; }
+    .install-strip span { flex: 1; line-height: 1.35; }
+    .install-strip button { border: none; border-radius: 999px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+    .install-strip .is-go { background: #fff; color: #B85F00; padding: 8px 14px; font-size: var(--fs-ui-sub); }
+    .install-strip .is-x { background: transparent; color: #fff; font-size: 20px; padding: 4px 6px; }
+    .guide-step { display: flex; gap: 12px; align-items: flex-start; background: var(--surface-2); border-radius: 14px; padding: 12px; margin-bottom: 10px; font-size: var(--fs-ui); line-height: 1.5; }
+    .guide-num { width: 34px; height: 34px; border-radius: 50%; background: var(--wk-red-bg); color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px; }
+    .guide-ico { display: inline-block; border: 2px solid var(--text-sub); border-radius: 8px; padding: 0 6px; font-weight: 900; margin: 0 2px; }
+    .guide-arrow { position: fixed; bottom: calc(6px + var(--safe-bottom)); font-size: 54px; z-index: 400; animation: gbounce 1s infinite; pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+    @keyframes gbounce { 50% { transform: translateY(-14px); } }
+    .big-choice { display: block; width: 100%; border: 3px solid var(--border); background: var(--surface); color: var(--text); border-radius: 16px; padding: 16px; margin-bottom: 12px; text-align: left; cursor: pointer; }
+    .big-choice b { display: block; font-size: 22px; margin-bottom: 4px; }
+    .big-choice span { font-size: 16px; color: var(--text-sub); }
+    .big-choice.elder b { font-size: 30px; }
+    .big-choice.elder span { font-size: 20px; }
+    .big-choice:active { border-color: var(--wk-red-bg); }
+    .find-item { padding: 12px 6px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .find-item .fd { font-weight: 900; font-size: var(--fs-ui); color: var(--wk-red-bg); }
+    .find-item .fl { font-size: var(--fs-ui); margin-top: 3px; line-height: 1.5; word-break: break-word; }
+    .find-item mark { background: #FFE3BF; color: inherit; border-radius: 4px; padding: 0 2px; }
+    .find-head { font-size: var(--fs-ui); font-weight: 800; margin-bottom: 6px; line-height: 1.5; }
+    .find-heard { font-size: var(--fs-ui-sub); color: var(--text-sub); margin-bottom: 8px; }
+    .android-banner {
+      position: fixed; left: 50%; bottom: calc(64px + var(--safe-bottom));
+      transform: translateX(-50%); width: calc(100% - 24px); max-width: 520px;
+      background: var(--surface); border: 2px solid var(--wk-red-bg);
+      border-radius: 16px; padding: 12px 14px; z-index: 90;
+      box-shadow: var(--shadow); display: none; align-items: center; gap: 10px;
+    }
+    .android-banner.show { display: flex; }
+    .android-banner img { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="install-strip" id="installStrip"><span id="installText"></span><button class="is-go" type="button" id="installGo"></button><button class="is-x" type="button" aria-label="關閉" onclick="dismissInstall()">✕</button></div>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="month-nav">
+      <button class="icon-btn" type="button" aria-label="上個月" onclick="shiftMonth(-1)">‹</button>
+      <button class="month-title-btn" type="button" id="monthTitleBtn" onclick="openMonthPicker()">
+        <span id="monthLabel">2027年 1月</span>
+        <span class="roc">116年 ▾</span>
+      </button>
+      <button class="icon-btn" type="button" aria-label="下個月" onclick="shiftMonth(1)">›</button>
+    </div>
+    <div class="top-actions">
+      <div class="font-ctrl"><button class="font-cycle-btn" type="button" id="fontBtn" title="切換字體大小" onclick="cycleFontSize()"><b>A+</b><span id="fontBtnLabel">標準</span></button></div>
+      <button class="icon-btn" type="button" id="viewBtn" title="切換月曆／清單" onclick="toggleView()">📋</button>
+      <button class="icon-btn" type="button" id="themeBtn" title="深淺色模式" onclick="toggleTheme()">🌙</button>
+      <button class="icon-btn" type="button" id="ttsBtn" title="語音朗讀開關" onclick="toggleTTS()">🔊</button>
+      <button class="icon-btn" type="button" title="更多功能" onclick="openMenu()">⋯</button>
+    </div>
+  </header>
+
+  <!-- Compact Legend -->
+  <div class="legend-bar">
+    <span class="lg-item"><i class="lg-swatch-mkt"></i>市場公休</span>
+    <span class="lg-item"><i class="lg-swatch-pork"></i>豬肉公休</span>
+    <span class="lg-item"><b class="lg-red">紅字</b> 國定假日/週末</span>
+  </div>
+
+  <!-- Weekday Header -->
+  <div class="weekdays">
+    <div class="wk sun">日</div>
+    <div class="wk">一</div>
+    <div class="wk">二</div>
+    <div class="wk">三</div>
+    <div class="wk">四</div>
+    <div class="wk">五</div>
+    <div class="wk sat">六</div>
+  </div>
+
+  <!-- Full-Height Single Month Calendar Grid -->
+  <main class="cal-viewport" id="calViewport">
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-list" id="calList"></div>
+  </main>
+
+  <!-- Bottom Action Bar -->
+  <footer class="bottom-bar">
+    <button class="btn-search" type="button" onclick="openSearch()">🔍 搜尋</button>
+    <button class="btn-voice" type="button" id="voiceBtn" onclick="openVoiceModal('home')">🎙️ 語音查／記</button>
+    <button class="btn-clear-month" type="button" id="clearMonthBtn" onclick="openClearMonthSheet()">🗑️ 清本月</button>
+  </footer>
+</div>
+
+<!-- Floating Result Toast -->
+<div class="result-toast" id="resultToast">
+  <div class="rt-head">
+    <div class="rt-title" id="rtTitle"></div>
+    <button class="close-btn" type="button" onclick="hideToast()">✕</button>
+  </div>
+  <div class="rt-body" id="rtBody"></div>
+  <div class="rt-warn" id="rtWarn" style="display:none"></div>
+  <div class="rt-actions" id="rtActions"></div>
+</div>
+
+<!-- Unified Floating Voice Input Modal (Home & Day Note) -->
+<div class="voice-overlay" id="voiceOverlay" onclick="if(event.target===this) cancelVoiceModal()">
+  <div class="voice-card" role="dialog" aria-modal="true">
+    <div class="vc-head">
+      <div class="vc-title">
+        <span class="vc-dot active" id="vcDot"></span>
+        <span id="vcTitle">請說查詢或備註內容</span>
+      </div>
+      <button class="vc-mini-btn" type="button" onclick="restartVoiceModal()">🔄 重說</button>
+    </div>
+    <div class="vc-hint" id="vcHint">例如：「1月28日蕭家道要1支雞」、「幫我找蕭家道12月5日買了什麼」</div>
+    <div class="vc-transcript placeholder" id="vcTranscript">... (正在聽)</div>
+    <div class="vc-substatus" id="vcSubstatus">
+      <span id="vcStatusText">請直接開口說話，講完按「說完了」</span>
+      <button class="vc-mini-btn" id="vcResumeBtn" type="button" style="display:none" onclick="resumeVoiceSession()">🎙️ 繼續說</button>
+    </div>
+    <div class="vc-actions">
+      <button class="vc-done-btn" type="button" onclick="finishVoiceModal()">說完了</button>
+      <button class="vc-cancel-btn" type="button" onclick="cancelVoiceModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reusable Overlay (Bottom Sheet OR Fullscreen View) -->
+<div class="overlay" id="overlay" onclick="if(event.target===this && !this.classList.contains('fullscreen')) closeSheet()">
+  <div class="sheet" id="sheetContent"></div>
+</div>
+
+<script>
+</script>
+<script src="calendar-data.js"></script>
+<script>
+const STORAGE_KEY = 'market_cal_2027_v3';
+const WEEKDAYS = ['日','一','二','三','四','五','六'];
+const FONT_SIZES = [
+  { key: 'normal', label: '標準', short: '標準' },
+  { key: 'large',  label: '大字', short: '大字' },
+  { key: 'xlarge', label: '特大', short: '特大' },
+  { key: 'xxlarge', label: '超大', short: '超大' }
+];
+const FONT_KEYS = FONT_SIZES.map(f => f.key);
+
+let state = {
+  month: 0,
+  theme: 'light',
+  fontSize: 'normal',
+  tts: true,
+  customMarket: {},
+  customPork: {},
+  notes: {},
+  dismissedIos: false,
+  dismissedAndroid: false,
+  iconBadge: '公休',
+  view: 'grid',
+  welcomed: false,
+  dismissedInstall: false
+};
+
+let lastNoteUndo = null;
+let lastDayClearUndo = null;
+let lastMonthClearUndo = null;
+let toastTimer = null;
+
+// Unified Voice Modal State
+const vm = {
+  open: false,
+  closing: false,
+  mode: 'home',
+  dateStr: null,
+  rec: null,
+  committed: '',
+  sessionFinal: '',
+  sessionInterim: '',
+  restartTimer: null,
+  emptyEnds: 0
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) Object.assign(state, JSON.parse(raw));
+  } catch(e) {}
+  if (!FONT_KEYS.includes(state.fontSize)) state.fontSize = 'normal';
+  if (state.view !== 'list') state.view = 'grid';
+  const now = new Date();
+  const nowIdx = monthIndexOf(now.getFullYear(), now.getMonth() + 1);
+  if (nowIdx !== null && !sessionStorage.getItem('m_inited')) {
+    state.month = nowIdx;
+    sessionStorage.setItem('m_inited', '1');
+  }
+  applyTheme();
+  applyFontSize();
+  updateTtsIcon();
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  saveState();
+}
+
+function applyFontSize() {
+  document.documentElement.setAttribute('data-font', state.fontSize);
+  const meta = FONT_SIZES.find(f => f.key === state.fontSize) || FONT_SIZES[0];
+  const lbl = document.getElementById('fontBtnLabel');
+  if (lbl) lbl.textContent = meta.short;
+}
+
+function setFontSize(sizeKey, fromMenu = false) {
+  if (!FONT_KEYS.includes(sizeKey)) return;
+  state.fontSize = sizeKey;
+  applyFontSize();
+  saveState();
+  const meta = FONT_SIZES.find(f => f.key === sizeKey);
+  if (fromMenu) openMenu();
+  else showToast('字體大小已切換', `目前已切換為「<b>${meta.label}</b>」模式`, '', null, 2000);
+}
+
+function cycleFontSize() {
+  const idx = FONT_SIZES.findIndex(f => f.key === state.fontSize);
+  const next = FONT_SIZES[(idx + 1) % FONT_SIZES.length];
+  setFontSize(next.key, false);
+}
+
+function updateTtsIcon() {
+  document.getElementById('ttsBtn').textContent = state.tts ? '🔊' : '🔇';
+}
+
+function toggleTTS() {
+  state.tts = !state.tts;
+  updateTtsIcon();
+  saveState();
+  showToast('語音朗讀', state.tts ? '已開啟語音回覆朗讀' : '已靜音（僅顯示文字結果）', '', null, 2200);
+}
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+// ROUND2_V1: month index -1 = December 2026, 0..11 = 2027
+const MIN_MONTH = -1, MAX_MONTH = 11;
+function ymOf(m0) { return m0 < 0 ? [2026, 12] : [2027, m0 + 1]; }
+function monthIndexOf(y, m) { if (y === 2026 && m === 12) return -1; if (y === 2027 && m >= 1 && m <= 12) return m - 1; return null; }
+function monthLabel(m0) { const [y, m] = ymOf(m0); return `${y}年 ${m}月`; }
+function monthNum(m0) { return ymOf(m0)[1]; }
+function makeDateStr(m0, d) { const [y, m] = ymOf(m0); return `${y}-${pad2(m)}-${pad2(d)}`; }
+function monthPrefix(m0) { return makeDateStr(m0, 1).slice(0, 8); }
+
+function getMonthCustomStats(m0) {
+  const prefix = monthPrefix(m0);
+  const noteKeys = Object.keys(state.notes).filter(k => k.startsWith(prefix) && String(state.notes[k]).trim());
+  const editSet = new Set();
+  Object.keys(state.customMarket).forEach(k => {
+    if (k.startsWith(prefix) && state.customMarket[k] !== Boolean(CAL_DATA.market[k])) editSet.add(k);
+  });
+  Object.keys(state.customPork).forEach(k => {
+    if (k.startsWith(prefix) && state.customPork[k] !== Boolean(CAL_DATA.pork[k])) editSet.add(k);
+  });
+  return { noteKeys, editKeys: Array.from(editSet) };
+}
+
+function updateClearMonthBtn() {
+  const btn = document.getElementById('clearMonthBtn');
+  if (!btn) return;
+  const { noteKeys, editKeys } = getMonthCustomStats(state.month);
+  const total = noteKeys.length + editKeys.length;
+  btn.classList.toggle('has-data', total > 0);
+  btn.textContent = total > 0 ? `🗑️ 清本月(${total})` : '🗑️ 清本月';
+}
+
+function getDayInfo(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const wd = dt.getDay();
+  const lunar = CAL_DATA.lunar[dateStr] || ['', '', 0];
+  const solar = CAL_DATA.solar[dateStr] || '';
+  const national = CAL_DATA.national[dateStr] || '';
+  const folk = CAL_DATA.folk[dateStr] || '';
+  const specialOpen = CAL_DATA.specialOpen[dateStr] || '';
+
+  const defaultMkt = Boolean(CAL_DATA.market[dateStr]);
+  const defaultPork = Boolean(CAL_DATA.pork[dateStr]);
+  const hasCustomMkt = Object.prototype.hasOwnProperty.call(state.customMarket, dateStr);
+  const hasCustomPork = Object.prototype.hasOwnProperty.call(state.customPork, dateStr);
+
+  const mktOff = hasCustomMkt ? state.customMarket[dateStr] : defaultMkt;
+  const porkOff = hasCustomPork ? state.customPork[dateStr] : defaultPork;
+  const isEdited = (hasCustomMkt && mktOff !== defaultMkt) || (hasCustomPork && porkOff !== defaultPork);
+
+  const mktReason = hasCustomMkt ? (mktOff ? '使用者手動標記市場公休' : '使用者手動改為開市') : (CAL_DATA.market[dateStr] || '');
+  const porkReason = hasCustomPork ? (porkOff ? '使用者手動標記豬肉攤公休' : '使用者手動改為營業') : (CAL_DATA.pork[dateStr] || '');
+
+  return {
+    dateStr, y, m, d, wd,
+    lunarMonth: lunar[0], lunarDay: lunar[1], lunarNum: lunar[2],
+    solar, national, folk, specialOpen,
+    mktOff, porkOff, defaultMkt, defaultPork, isEdited,
+    mktReason, porkReason,
+    note: state.notes[dateStr] || '',
+    isRed: wd === 0 || wd === 6 || Boolean(national)
+  };
+}
+
+function shiftDateStr(dateStr, delta) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + delta);
+  const idx = monthIndexOf(dt.getFullYear(), dt.getMonth() + 1);
+  if (idx === null) return null;
+  return makeDateStr(idx, dt.getDate());
+}
+
+function getNextDateStr(dateStr) { return shiftDateStr(dateStr, 1); }
+
+function getNextDayWarning(dateStr) {
+  const info = getDayInfo(dateStr);
+  const nextStr = getNextDateStr(dateStr);
+  if (!nextStr) return '';
+  const nxt = getDayInfo(nextStr);
+  if (!info.mktOff && nxt.mktOff && nxt.porkOff) {
+    return `⚠️ 貼心提醒：隔日（${nxt.m}/${nxt.d} 週${WEEKDAYS[nxt.wd]}）市場與豬肉攤雙公休，記得提早採買！`;
+  }
+  if (!info.mktOff && nxt.mktOff) {
+    return `⚠️ 貼心提醒：隔日（${nxt.m}/${nxt.d} 週${WEEKDAYS[nxt.wd]}）市場公休（${nxt.mktReason || '休市'}），記得提早採買！`;
+  }
+  if (!info.porkOff && nxt.porkOff) {
+    return `⚠️ 貼心提醒：隔日（${nxt.m}/${nxt.d} 週${WEEKDAYS[nxt.wd]}）豬肉攤公休，買肉請提前準備！`;
+  }
+  return '';
+}
+
+function renderCalendar(flashDateStr = null) {
+  const m0 = state.month;
+  document.getElementById('monthLabel').textContent = monthLabel(m0);
+
+  const firstDay = new Date(2027, m0, 1).getDay();
+  const daysInMonth = new Date(2027, m0 + 1, 0).getDate();
+  const totalSlots = firstDay + daysInMonth > 35 ? 42 : 35;
+
+  const grid = document.getElementById('calGrid');
+  grid.className = totalSlots === 35 ? 'cal-grid rows-5' : 'cal-grid';
+
+  const now = new Date();
+  const todayIdx = monthIndexOf(now.getFullYear(), now.getMonth() + 1);
+  const todayStr = todayIdx !== null ? makeDateStr(todayIdx, now.getDate()) : '';
+  const orderDates = new Set();
+  let cloudDates = new Set();
+  try { const cc = JSON.parse(localStorage.getItem('cloud_cal_v1') || 'null'); if (cc && Array.isArray(cc.items)) cloudDates = new Set(cc.items.filter(i => i && i.date && !i.done && i.src !== '🍽️').map(i => i.date)); } catch (e) {}
+
+  let html = '';
+  for (let i = 0; i < totalSlots; i++) {
+    const dayNum = i - firstDay + 1;
+    if (dayNum < 1 || dayNum > daysInMonth) {
+      html += '<div class="cell empty"></div>';
+      continue;
+    }
+    const ds = makeDateStr(m0, dayNum);
+    const info = getDayInfo(ds);
+
+    let subText = info.lunarDay;
+    let subClass = 'sub-txt';
+    let showGoldDot = false;
+
+    if (info.national) {
+      subText = info.national.replace('和平紀念補假','補假').replace('兒童節補假','補假').replace('勞動節補假','補假').replace('國慶補假','補假').replace('行憲補假','補假').replace('春節補假','補假');
+      subClass = 'sub-txt holiday';
+    } else if (info.folk) {
+      subText = info.folk.split('／')[0];
+      subClass = 'sub-txt holiday';
+    } else if (info.solar) {
+      subText = info.solar;
+      subClass = 'sub-txt solar';
+    } else if (info.lunarNum === 1) {
+      subText = info.lunarMonth + '初一';
+      subClass = 'sub-txt lunar-special';
+      showGoldDot = true;
+    } else if (info.lunarNum === 15) {
+      subText = '十五';
+      subClass = 'sub-txt lunar-special';
+      showGoldDot = true;
+    }
+
+    let badgeHtml = '';
+    if (info.mktOff && info.porkOff) {
+      badgeHtml = '<span class="pill pill-both">雙休</span>';
+    } else if (info.mktOff) {
+      badgeHtml = '<span class="pill pill-mkt">市休</span>';
+    } else if (info.porkOff) {
+      badgeHtml = '<span class="pill pill-pork">豬休</span>';
+    } else if (info.specialOpen) {
+      badgeHtml = '<span class="pill pill-open">照開</span>';
+    }
+
+    const classes = ['cell'];
+    if (info.mktOff) classes.push('mkt-off');
+    if (info.isRed) classes.push('is-red');
+    if (ds === todayStr) classes.push('today');
+    if (ds === flashDateStr) classes.push('flash');
+
+    html += `
+      <div class="${classes.join(' ')}" data-date="${ds}" onclick="openDaySheet('${ds}')">
+        ${info.isEdited ? '<span class="edit-mark">✎</span>' : ''}
+        ${info.note ? '<span class="note-dot"></span>' : ''}
+        ${orderDates.has(ds) ? '<span class="order-mark">🛒</span>' : ''}
+        ${cloudDates.has(ds) ? '<span class="order-mark" style="left:3px;right:auto">☁️</span>' : ''}
+        <div class="cell-top">
+          <div class="day-num">${dayNum}</div>
+          <div class="${subClass}">${showGoldDot ? '<i class="gold-dot"></i>' : ''}${subText}</div>
+        </div>
+        <div class="cell-badges">${badgeHtml}</div>
+      </div>`;
+  }
+  grid.innerHTML = html;
+  if (state.view === 'list') renderList(flashDateStr);
+  updateClearMonthBtn();
+}
+
+function shiftMonth(delta) {
+  const next = state.month + delta;
+  if (next < MIN_MONTH || next > MAX_MONTH) return;
+  state.month = next;
+  renderCalendar();
+}
+
+function jumpToDate(dateStr, openDetail = false) {
+  const [y, m] = dateStr.split('-').map(Number);
+  const idx = monthIndexOf(y, m);
+  if (idx === null) return;
+  state.month = idx;
+  renderCalendar(dateStr);
+  if (openDetail) openDaySheet(dateStr);
+}
+
+/* Swipe Gesture */
+(function initSwipe() {
+  const vp = document.getElementById('calViewport');
+  const grid = document.getElementById('calGrid');
+  let startX = 0, startY = 0, dx = 0, tracking = false, lockedAxis = null;
+
+  vp.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dx = 0; tracking = true; lockedAxis = null;
+    grid.style.transition = 'none';
+  }, {passive: true});
+
+  vp.addEventListener('touchmove', e => {
+    if (!tracking) return;
+    const cx = e.touches[0].clientX - startX;
+    const cy = e.touches[0].clientY - startY;
+    if (!lockedAxis) {
+      if (Math.abs(cx) > 10 || Math.abs(cy) > 10) {
+        lockedAxis = Math.abs(cx) > Math.abs(cy) ? 'x' : 'y';
+      }
+    }
+    if (lockedAxis === 'x') {
+      dx = cx;
+      const damp = ((state.month === MIN_MONTH && dx > 0) || (state.month === MAX_MONTH && dx < 0)) ? 0.25 : 0.85;
+      grid.style.transform = `translateX(${dx * damp}px)`;
+    }
+  }, {passive: true});
+
+  vp.addEventListener('touchend', () => {
+    if (!tracking) return;
+    tracking = false;
+    grid.style.transition = 'transform 0.2s ease-out';
+    if (lockedAxis === 'x' && Math.abs(dx) > 55) {
+      if (dx < 0 && state.month < MAX_MONTH) {
+        grid.style.transform = 'translateX(-100%)';
+        setTimeout(() => {
+          state.month++;
+          grid.style.transition = 'none';
+          grid.style.transform = 'translateX(0)';
+          renderCalendar();
+        }, 160);
+        return;
+      } else if (dx > 0 && state.month > MIN_MONTH) {
+        grid.style.transform = 'translateX(100%)';
+        setTimeout(() => {
+          state.month--;
+          grid.style.transition = 'none';
+          grid.style.transform = 'translateX(0)';
+          renderCalendar();
+        }, 160);
+        return;
+      }
+    }
+    grid.style.transform = 'translateX(0)';
+  });
+
+  window.addEventListener('keydown', e => {
+    if (vm.open) {
+      if (e.key === 'Escape') cancelVoiceModal();
+      return;
+    }
+    if (document.getElementById('overlay').classList.contains('show')) {
+      if (e.key === 'Escape') closeSheet();
+      return;
+    }
+    if (e.key === 'ArrowLeft') shiftMonth(-1);
+    if (e.key === 'ArrowRight') shiftMonth(1);
+  });
+})();
+
+/* Sheet / Fullscreen Helpers */
+function openSheet(html, fullscreen = false) {
+  const ov = document.getElementById('overlay');
+  const sc = document.getElementById('sheetContent');
+  if (fullscreen) {
+    ov.classList.add('fullscreen');
+    sc.classList.add('fullscreen');
+    sc.innerHTML = html;
+  } else {
+    ov.classList.remove('fullscreen');
+    sc.classList.remove('fullscreen');
+    sc.innerHTML = '<div class="sheet-handle"></div>' + html;
+  }
+  ov.classList.add('show');
+}
+
+function closeSheet() {
+  const ov = document.getElementById('overlay');
+  ov.classList.remove('show');
+  ov.classList.remove('fullscreen');
+  document.getElementById('sheetContent').classList.remove('fullscreen');
+}
+
+/* Clear Current Month (Home Screen Action) */
+function openClearMonthSheet() {
+  const m0 = state.month;
+  const mLabel = monthLabel(m0);
+  const { noteKeys, editKeys } = getMonthCustomStats(m0);
+
+  if (noteKeys.length === 0 && editKeys.length === 0) {
+    showToast(`🗑️ ${mLabel} 已是乾淨狀態`, '本月目前沒有任何個人備註或公休微調紀錄。', '', null, 2800);
+    return;
+  }
+
+  const summaryLines = [];
+  if (noteKeys.length > 0) summaryLines.push(`📝 本月個人備註：<b>${noteKeys.length} 筆</b>`);
+  if (editKeys.length > 0) summaryLines.push(`✏️ 本月公休微調：<b>${editKeys.length} 天</b>`);
+
+  let actionsHtml = '';
+  if (noteKeys.length > 0 && editKeys.length > 0) {
+    actionsHtml = `
+      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'all')">清除 ${m0 + 1}月 全部（備註＋微調）</button>
+      <button class="btn-full btn-danger-outline" type="button" onclick="executeClearMonth(${m0}, 'notes')">只清除 ${m0 + 1}月 個人備註（${noteKeys.length} 筆）</button>
+      <button class="btn-full btn-secondary" type="button" onclick="closeSheet()">取消</button>`;
+  } else if (noteKeys.length > 0) {
+    actionsHtml = `
+      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'notes')">確定清除 ${m0 + 1}月 全部備註（${noteKeys.length} 筆）</button>
+      <button class="btn-full btn-secondary" type="button" onclick="closeSheet()">取消</button>`;
+  } else {
+    actionsHtml = `
+      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'all')">確定還原 ${m0 + 1}月 公休微調（${editKeys.length} 天）</button>
+      <button class="btn-full btn-secondary" type="button" onclick="closeSheet()">取消</button>`;
+  }
+
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">🗑️ 清除「${mLabel}」紀錄</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <div class="status-box">
+      ${summaryLines.join('<br>')}
+      <div style="margin-top:6px; font-size:var(--fs-ui-sub); color:var(--text-sub)">
+        此操作<b>僅針對 ${mLabel}</b>，其他月份的備註與設定完全不受影響。
+      </div>
+    </div>
+    <div class="btn-col">${actionsHtml}</div>
+  `, false);
+}
+
+function executeClearMonth(m0, scope) {
+  const prefix = monthPrefix(m0);
+  const backup = { m0, notes: {}, customMarket: {}, customPork: {} };
+
+  Object.keys(state.notes).forEach(k => {
+    if (k.startsWith(prefix)) {
+      backup.notes[k] = state.notes[k];
+      delete state.notes[k];
+    }
+  });
+
+  if (scope === 'all') {
+    Object.keys(state.customMarket).forEach(k => {
+      if (k.startsWith(prefix)) {
+        backup.customMarket[k] = state.customMarket[k];
+        delete state.customMarket[k];
+      }
+    });
+    Object.keys(state.customPork).forEach(k => {
+      if (k.startsWith(prefix)) {
+        backup.customPork[k] = state.customPork[k];
+        delete state.customPork[k];
+      }
+    });
+  }
+
+  lastMonthClearUndo = backup;
+  saveState();
+  renderCalendar();
+  closeSheet();
+
+  const desc = scope === 'all'
+    ? `已清除 ${monthLabel(m0)} 的所有個人備註與公休微調（其他月份未變動）。`
+    : `已清除 ${monthLabel(m0)} 的所有個人備註（其他月份未變動）。`;
+  showToast(`🗑️ 已清除 ${monthNum(m0)}月 紀錄`, desc, '',
+    `<button class="chip-btn primary" type="button" onclick="undoClearMonth()">↩️ 復原 ${monthNum(m0)}月</button>`, 9000);
+}
+
+function undoClearMonth() {
+  if (!lastMonthClearUndo) return;
+  const b = lastMonthClearUndo;
+  Object.assign(state.notes, b.notes);
+  Object.assign(state.customMarket, b.customMarket);
+  Object.assign(state.customPork, b.customPork);
+  lastMonthClearUndo = null;
+  saveState();
+  state.month = b.m0;
+  renderCalendar();
+  hideToast();
+  showToast('↩️ 已復原', `已還原 ${monthLabel(b.m0)} 先前清除的紀錄！`, '', null, 2800);
+}
+
+/* Month Picker */
+function openMonthPicker() {
+  let cards = '';
+  for (let m = MIN_MONTH; m <= MAX_MONTH; m++) {
+    let mktCount = 0;
+    const prefix = monthPrefix(m);
+    Object.keys(CAL_DATA.market).forEach(k => { if (k.startsWith(prefix)) mktCount++; });
+    cards += `<button class="m-card ${m === state.month ? 'active' : ''}" type="button" onclick="state.month=${m};renderCalendar();closeSheet()">
+      ${m < 0 ? '2026/12' : (m + 1) + '月'}<small>市場休 ${mktCount} 天</small>
+    </button>`;
+  }
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">快速切換月份（2026/12 ～ 2027/12）</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <div class="month-grid">${cards}</div>
+  `, false);
+}
+
+/* Full-Screen Day Detail Page */
+function cloudItemsFor(dateStr) {
+  // CLOUD_V1: items the assistant put on this date (read from the order app's cache)
+  try {
+    const c = JSON.parse(localStorage.getItem('cloud_cal_v1') || 'null');
+    return c && Array.isArray(c.items) ? c.items.filter(i => i && i.date === dateStr) : [];
+  } catch (e) { return []; }
+}
+function cloudLinesHtml(dateStr) {
+  // REST_V1: 🍽️ rows are the restaurant summary
+  const list = cloudItemsFor(dateStr);
+  if (!list.length) return '';
+  return list.map(i => `<div style="margin-top:4px">${i.src === '🍽️' ? '🍽️' : '☁️'} ${i.done ? '<s>' : '<b>'}${escapeHtml(String(i.text))}${i.done ? '</s> ✓' : '</b>'}</div>`).join('');
+}
+
+function dueVendorsLine(dateStr, wd) {
+  // ORDER_DAYS_V1: show the fixed order days set in 編輯廠商
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('order_helper_vendors_v2') || '[]'); } catch (e) { list = []; }
+  if (!Array.isArray(list)) return '';
+  const names = list.filter(v => v && Array.isArray(v.orderDays) && v.orderDays.includes(wd)).map(v => escapeHtml(String(v.name)));
+  return names.length ? `<div style="margin-top:4px">📦 <b>固定叫貨：</b>${names.join('、')}</div>` : '';
+}
+
+function openDaySheet(dateStr, draftNote = null) {
+  const info = getDayInfo(dateStr);
+  if (monthIndexOf(info.y, info.m) !== state.month) {
+    state.month = monthIndexOf(info.y, info.m);
+    renderCalendar(dateStr);
+  }
+  const prevDs = shiftDateStr(dateStr, -1);
+  const nextDs = shiftDateStr(dateStr, 1);
+
+  const tags = [];
+  tags.push(`<span class="info-tag">農曆 ${info.lunarMonth}${info.lunarDay}</span>`);
+  if (info.national) tags.push(`<span class="info-tag red">國定：${info.national}</span>`);
+  if (info.folk) tags.push(`<span class="info-tag red">民俗：${info.folk}</span>`);
+  if (info.solar) tags.push(`<span class="info-tag green">節氣：${info.solar}</span>`);
+  if (info.lunarNum === 1 || info.lunarNum === 15) tags.push(`<span class="info-tag">🙏 拜拜日（${info.lunarNum===1?'初一':'十五'}）</span>`);
+
+  const mktLine = info.mktOff
+    ? `🟡 <b>批發／果菜市場：公休</b>（${info.mktReason || '休市'}）`
+    : `🟢 <b>批發／果菜市場：照常開市</b>${info.specialOpen ? ' — ' + info.specialOpen : ''}`;
+  const porkLine = info.porkOff
+    ? `🩷 <b>傳統豬肉攤：公休</b>（${info.porkReason || '公休'}）`
+    : `🟢 <b>傳統豬肉攤：照常營業</b>`;
+  const nextWarn = getNextDayWarning(dateStr);
+  const noteVal = draftNote !== null ? draftNote : info.note;
+
+  openSheet(`
+    <div class="fs-topbar">
+      <button class="fs-back-btn" type="button" onclick="closeSheet()">‹ 返回月曆</button>
+      <div class="fs-day-nav">
+        <button class="chip-btn" type="button" ${prevDs ? `onclick="openDaySheet('${prevDs}')"` : 'disabled style="opacity:.4"'}>‹ 前一天</button>
+        <button class="chip-btn" type="button" ${nextDs ? `onclick="openDaySheet('${nextDs}')"` : 'disabled style="opacity:.4"'}>後一天 ›</button>
+      </div>
+    </div>
+
+    <div class="fs-body">
+      <h2 class="fs-date-title" style="color:${info.isRed ? 'var(--red)' : 'var(--text)'}">
+        ${info.y}/${info.m}/${info.d}（週${WEEKDAYS[info.wd]}）
+      </h2>
+      <div class="tag-row">${tags.join('')}</div>
+
+      <div class="status-box">
+        <div>${mktLine}</div>
+        <div style="margin-top:4px">${porkLine}</div>
+        ${cloudLinesHtml(dateStr)}
+        ${nextWarn ? `<div class="rt-warn" style="margin-top:8px">${nextWarn}</div>` : ''}
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">市場公休（本機個人微調）</div>
+          <div class="toggle-sub">只儲存在您的手機，不會影響他人</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" ${info.mktOff ? 'checked' : ''} onchange="setCustomStatus('${dateStr}','mkt',this.checked)">
+          <span class="slider mkt"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">豬肉攤公休（本機個人微調）</div>
+          <div class="toggle-sub">官方公告或熟識攤商加休時可即時切換</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" ${info.porkOff ? 'checked' : ''} onchange="setCustomStatus('${dateStr}','pork',this.checked)">
+          <span class="slider pork"></span>
+        </label>
+      </div>
+
+      <div class="note-box">
+        <div class="note-label-row">
+          <span class="note-label-title">📝 個人備註</span>
+          <div class="note-label-actions">
+            <button class="chip-btn primary" id="dictateBtn" type="button" onclick="openVoiceModal('note','${dateStr}')">🎙️ 語音口述</button>
+            <button class="chip-btn danger" id="clearNoteBtn" type="button" onclick="clearDayNote('${dateStr}')">🗑️ 清除</button>
+          </div>
+        </div>
+        <div class="dictate-status" id="dictateStatus"></div>
+        <textarea id="dayNoteInput" placeholder="例如：蕭家道要1支雞、蕭家道要買蔥一把...">${escapeHtml(noteVal)}</textarea>
+      </div>
+    </div>
+
+    <div class="fs-footer">
+      <div class="btn-row">
+        ${info.isEdited ? `<button class="btn-full btn-secondary" type="button" onclick="resetDayDefault('${dateStr}')">還原公版</button>` : ''}
+        <button class="btn-full btn-primary" type="button" onclick="saveDayNote('${dateStr}')">儲存備註</button>
+      </div>
+    </div>
+  `, true);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function setCustomStatus(dateStr, type, checked) {
+  const draft = document.getElementById('dayNoteInput')?.value ?? null;
+  if (type === 'mkt') state.customMarket[dateStr] = checked;
+  else state.customPork[dateStr] = checked;
+  saveState();
+  renderCalendar(dateStr);
+  openDaySheet(dateStr, draft);
+}
+
+function resetDayDefault(dateStr) {
+  const draft = document.getElementById('dayNoteInput')?.value ?? null;
+  delete state.customMarket[dateStr];
+  delete state.customPork[dateStr];
+  saveState();
+  renderCalendar(dateStr);
+  openDaySheet(dateStr, draft);
+}
+
+function clearDayNote(dateStr) {
+  const ta = document.getElementById('dayNoteInput');
+  const currentVal = (ta ? ta.value : (state.notes[dateStr] || '')).trim();
+  const savedVal = (state.notes[dateStr] || '').trim();
+  const st = document.getElementById('dictateStatus');
+
+  if (!currentVal && !savedVal) {
+    if (st) {
+      st.className = 'dictate-status show warn';
+      st.innerHTML = '<span>目前備註欄已是空白。</span>';
+    }
+    return;
+  }
+
+  lastDayClearUndo = { dateStr, prev: currentVal || savedVal };
+  if (ta) ta.value = '';
+  delete state.notes[dateStr];
+  saveState();
+  renderCalendar(dateStr);
+
+  if (st) {
+    st.className = 'dictate-status show warn';
+    st.innerHTML = `<span>🗑️ 已清除本日備註</span><button class="chip-btn" type="button" onclick="undoClearDayNote('${dateStr}')">↩️ 復原</button>`;
+  }
+}
+
+function undoClearDayNote(dateStr) {
+  if (!lastDayClearUndo || lastDayClearUndo.dateStr !== dateStr) return;
+  const restored = lastDayClearUndo.prev;
+  lastDayClearUndo = null;
+  state.notes[dateStr] = restored;
+  saveState();
+  renderCalendar(dateStr);
+  const ta = document.getElementById('dayNoteInput');
+  if (ta) ta.value = restored;
+  const st = document.getElementById('dictateStatus');
+  if (st) {
+    st.className = 'dictate-status show';
+    st.innerHTML = '<span>↩️ 已復原先前清除的備註。</span>';
+  }
+}
+
+function saveDayNote(dateStr) {
+  const val = (document.getElementById('dayNoteInput')?.value || '').trim();
+  if (val) state.notes[dateStr] = val;
+  else delete state.notes[dateStr];
+  saveState();
+  renderCalendar(dateStr);
+  closeSheet();
+  showToast('已儲存備註', `${dateStr.slice(5)}：${val || '（已清除備註）'}`, '', null, 2400);
+}
+
+/* =========================================================
+   UNIFIED VOICE MODAL (Home & Day Note)
+   ========================================================= */
+function mergeTextClean(base, addition) {
+  const a = (base || '').trim();
+  const b = (addition || '').trim();
+  if (!a) return b;
+  if (!b) return a;
+  if (b.startsWith(a)) return b;
+  if (a.endsWith(b)) return a;
+  return a + ' ' + b;
+}
+
+function getVoiceModalFullText() {
+  if (vm.typeMode) return (document.getElementById('vcTranscript').innerText || '').trim();
+  let cur = mergeTextClean(vm.sessionFinal, vm.sessionInterim);
+  return mergeTextClean(vm.committed, cur);
+}
+
+function updateVoiceModalUI() {
+  if (vm.typeMode) return;
+  const el = document.getElementById('vcTranscript');
+  const full = getVoiceModalFullText();
+  if (full) {
+    el.textContent = full;
+    el.classList.remove('placeholder');
+    el.scrollTop = el.scrollHeight;
+  } else {
+    el.textContent = '... (正在聽)';
+    el.classList.add('placeholder');
+  }
+}
+
+function setVoiceModalStatus(text, isListeningNow = true, showResume = false) {
+  const dot = document.getElementById('vcDot');
+  const st = document.getElementById('vcStatusText');
+  const resumeBtn = document.getElementById('vcResumeBtn');
+  if (dot) {
+    dot.classList.toggle('active', isListeningNow);
+    dot.classList.toggle('paused', !isListeningNow);
+  }
+  if (st) st.textContent = text;
+  if (resumeBtn) resumeBtn.style.display = showResume ? 'inline-block' : 'none';
+}
+
+function stopVoiceRecInstance() {
+  clearTimeout(vm.restartTimer);
+  vm.restartTimer = null;
+  if (vm.rec) {
+    const r = vm.rec;
+    vm.rec = null;
+    r.onstart = null;
+    r.onresult = null;
+    r.onerror = null;
+    r.onend = null;
+    try { r.abort(); } catch(e) {}
+  }
+}
+
+function startVoiceSession() {
+  stopVoiceRecInstance();
+  if (!vm.open || vm.closing) return;
+
+  // VOICE_V1: in the app, use the phone's own Google voice typing (one tap, stops by itself)
+  const nat = (() => { try { return window.parent && window.parent !== window && window.parent.nativeSpeech; } catch (e) { return null; } })();
+  if (nat && !vm.nativeFailed) {
+    setVoiceModalStatus('請對著手機說話，說完會自動停', true, false);
+    const myOpenId = vm.openId;
+    nat(vm.mode === 'note' ? '請說備註內容' : '請說查詢或備註內容').then(text => {
+      if (!vm.open || vm.closing || vm.openId !== myOpenId) return;
+      if (text) {
+        vm.committed = mergeTextClean(vm.committed, text);
+        updateVoiceModalUI();
+        finishVoiceModal();
+      } else {
+        setVoiceModalStatus('沒有聽到聲音，可按「🔄 重說」再試一次，或按「取消」', false, false);
+      }
+    }).catch(() => {
+      if (!vm.open || vm.closing || vm.openId !== myOpenId) return;
+      vm.nativeFailed = true;
+      enterTypeMode();
+    });
+    return;
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    enterTypeMode();
+    return;
+  }
+
+  const rec = new SR();
+  rec.lang = 'zh-TW';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+
+  vm.sessionFinal = '';
+  vm.sessionInterim = '';
+
+  rec.onstart = () => {
+    if (!vm.open || vm.closing) return;
+    setVoiceModalStatus('正在收音… 講完請按「說完了」', true, false);
+  };
+
+  rec.onresult = e => {
+    if (!vm.open || vm.closing) return;
+    vm.emptyEnds = 0;
+    let fin = '';
+    let inter = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const tr = (e.results[i][0]?.transcript || '').trim();
+      if (!tr) continue;
+      if (e.results[i].isFinal) {
+        fin = mergeTextClean(fin, tr);
+      } else {
+        inter = mergeTextClean(inter, tr);
+      }
+    }
+    vm.sessionFinal = fin;
+    vm.sessionInterim = inter;
+    updateVoiceModalUI();
+  };
+
+  rec.onerror = e => {
+    if (!vm.open || vm.closing) return;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      stopVoiceRecInstance();
+      enterTypeMode();   // MC_V1: iPhone 主畫面版常不能直接收音 → 改用鍵盤上的麥克風
+    } else if (e.error === 'audio-capture') {
+      stopVoiceRecInstance();
+      setVoiceModalStatus('找不到麥克風或正被其他 App 佔用。', false, true);
+    } else if (e.error === 'network') {
+      stopVoiceRecInstance();
+      setVoiceModalStatus('語音辨識需要網路連線，請確認連線後點「繼續說」。', false, true);
+    } else if (e.error === 'no-speech') {
+      // Handled by onend
+    }
+  };
+
+  rec.onend = () => {
+    if (!vm.open || vm.closing) return;
+    const turnText = mergeTextClean(vm.sessionFinal, vm.sessionInterim);
+    if (turnText) {
+      vm.committed = mergeTextClean(vm.committed, turnText);
+      vm.sessionFinal = '';
+      vm.sessionInterim = '';
+      vm.emptyEnds = 0;
+      updateVoiceModalUI();
+      vm.restartTimer = setTimeout(() => {
+        if (vm.open && !vm.closing) startVoiceSession();
+      }, 260);
+    } else {
+      vm.emptyEnds++;
+      if (vm.emptyEnds <= 1) {
+        vm.restartTimer = setTimeout(() => {
+          if (vm.open && !vm.closing) startVoiceSession();
+        }, 260);
+      } else {
+        setVoiceModalStatus('已暫停收音，可按「說完了」送出或點「繼續說」', false, true);
+      }
+    }
+  };
+
+  vm.rec = rec;
+  setVoiceModalStatus('正在啟動麥克風…', true, false);
+  try {
+    rec.start();
+  } catch(err) {
+    setVoiceModalStatus('麥克風啟動失敗，請點「繼續說」重試。', false, true);
+  }
+}
+
+function openVoiceModal(mode = 'home', dateStr = null) {
+  hideToast();
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch(e) {}
+  }
+  vm.open = true;
+  vm.closing = false;
+  vm.openId = (vm.openId || 0) + 1;  // VOICE_V1
+  vm.mode = mode;
+  vm.dateStr = dateStr;
+  vm.committed = '';
+  vm.sessionFinal = '';
+  vm.sessionInterim = '';
+  vm.emptyEnds = 0;
+
+  if (mode === 'note' && dateStr) {
+    const info = getDayInfo(dateStr);
+    document.getElementById('vcTitle').textContent = `請說 ${info.m}/${info.d} 備註內容`;
+    document.getElementById('vcHint').textContent = '例如：蕭家道要1支雞、蕭家道要買蔥一把';
+  } else {
+    document.getElementById('vcTitle').textContent = '請說查詢或備註內容';
+    document.getElementById('vcHint').textContent = '例如：「1月28日蕭家道要1支雞」、「幫我找蕭家道12月5日買了什麼」';
+  }
+
+  updateVoiceModalUI();
+  document.getElementById('voiceOverlay').classList.add('show');
+  startVoiceSession();
+}
+
+function restartVoiceModal() {
+  if (!vm.open) return;
+  vm.committed = '';
+  vm.sessionFinal = '';
+  vm.sessionInterim = '';
+  vm.emptyEnds = 0;
+  updateVoiceModalUI();
+  startVoiceSession();
+}
+
+function resumeVoiceSession() {
+  if (!vm.open) return;
+  vm.emptyEnds = 0;
+  startVoiceSession();
+}
+
+function cancelVoiceModal() {
+  exitTypeMode();
+  vm.closing = true;
+  vm.open = false;
+  stopVoiceRecInstance();
+  document.getElementById('voiceOverlay').classList.remove('show');
+}
+
+function finishVoiceModal() {
+  const captured = getVoiceModalFullText().trim();
+  exitTypeMode();
+  const mode = vm.mode;
+  const dateStr = vm.dateStr;
+
+  vm.closing = true;
+  vm.open = false;
+  stopVoiceRecInstance();
+  document.getElementById('voiceOverlay').classList.remove('show');
+
+  if (!captured) {
+    showToast('未偵測到語音內容', '請再點一次語音按鈕並靠近麥克風說話。', '', '', 3000);
+    return;
+  }
+
+  if (mode === 'note' && dateStr) {
+    const ta = document.getElementById('dayNoteInput');
+    if (ta) {
+      ta.value = ta.value.trim() ? (ta.value.trimEnd() + '\n' + captured) : captured;
+      ta.scrollTop = ta.scrollHeight;
+    }
+    const finalVal = (ta ? ta.value : captured).trim();
+    state.notes[dateStr] = finalVal;
+    saveState();
+    renderCalendar(dateStr);
+    const st = document.getElementById('dictateStatus');
+    if (st) {
+      st.className = 'dictate-status show';
+      st.innerHTML = `<span>✅ 已語音加入並同步儲存：「${escapeHtml(captured)}」</span>`;
+    }
+    const info = getDayInfo(dateStr);
+    speak(`已同步備註${info.m}月${info.d}日，${captured}`);
+  } else {
+    handleCommand(captured);
+  }
+}
+
+/* =========================================================
+   SPEECH / NATURAL LANGUAGE COMMAND PARSER
+   ========================================================= */
+function speak(text) {
+  if (!state.tts || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-TW';
+    u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  } catch(e) {}
+}
+
+function showToast(title, body, warn = '', actionsHtml = '', duration = 6500) {
+  clearTimeout(toastTimer);
+  document.getElementById('rtTitle').textContent = title;
+  document.getElementById('rtBody').innerHTML = body;
+  const wEl = document.getElementById('rtWarn');
+  if (warn) { wEl.style.display = 'block'; wEl.textContent = warn; }
+  else { wEl.style.display = 'none'; }
+  document.getElementById('rtActions').innerHTML = actionsHtml || '';
+  document.getElementById('resultToast').classList.add('show');
+  if (duration > 0) {
+    toastTimer = setTimeout(hideToast, duration);
+  }
+}
+function hideToast() { document.getElementById('resultToast').classList.remove('show'); }
+
+function cnToNum(str) {
+  if (!str) return NaN;
+  if (/^\d+$/.test(str)) return parseInt(str, 10);
+  const map = {'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  if (str === '十') return 10;
+  if (str.includes('十')) {
+    const [a, b] = str.split('十');
+    return (a ? (map[a] || 1) : 1) * 10 + (b ? (map[b] || 0) : 0);
+  }
+  let res = 0;
+  for (const ch of str) { if (map[ch] !== undefined) res = res * 10 + map[ch]; }
+  return res || NaN;
+}
+
+function parseMonthDay(text) {
+  const m = text.match(/(?:(?:2027|116)\s*年\s*)?([0-9一二三四五六七八九十兩]{1,3})\s*(?:月|\/|-)\s*([0-9一二三四五六七八九十兩]{1,3})\s*(?:號|日)?/);
+  if (!m) return null;
+  const month = cnToNum(m[1]);
+  const day = cnToNum(m[2]);
+  if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+    // December said while it is still 2026 means December 2026
+    const now0 = new Date();
+    const useDec2026 = month === 12 && now0.getFullYear() === 2026 && !/2027|116/.test(m[0]);
+    const dt = new Date(useDec2026 ? 2026 : 2027, month - 1, day);
+    if (dt.getMonth() === month - 1 && dt.getDate() === day) {
+      return { dateStr: makeDateStr(useDec2026 ? -1 : month - 1, day), matchText: m[0] };
+    }
+  }
+  return null;
+}
+
+function extractRemainderAfterDate(text, matchText) {
+  return text
+    .replace(matchText, ' ')
+    .replace(/(?:幫我|請幫我|請問|請|我要|我想)/g, '')
+    .replace(/(?:新增備註|加備註|備註|記一下|記錄|記事|提醒我|提醒)/g, '')
+    .replace(/^[：:，,、。\s]+|[：:，,、。\s]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function isPureQueryRemainder(rem) {
+  if (!rem) return true;
+  const stripped = rem
+    .replace(/(?:市場|菜市場|批發市場|果菜市場|豬肉攤|豬肉|肉攤|這天|當天|那天|那一天|今天|明天|是|有沒有|有無|有|會不會|會|是否|是不是|查詢|查一下|查|看一下|看|問一下|問|休假|公休|休市|休息|放假|開市|營業|開門|開|休|星期幾|禮拜幾|週幾|周幾|農曆幾號|農曆|節氣|節日|什麼日子|嗎|呢|啊|吧|喔|哦|？|\?|！|!|，|,|。|\s)/g, '')
+    .trim();
+  return stripped.length === 0;
+}
+
+function handleCommand(rawText) {
+  const text = (rawText || '').trim();
+  if (!text) return;
+  if (handleFind(text)) return;   // MC_V1: 「幫我找蕭家道12月5日買了什麼」
+
+  const hasExplicitNoteKw = /(?:備註|記一下|記錄|記事|提醒)/.test(text);
+  const parsedDate = parseMonthDay(text);
+
+  if (parsedDate) {
+    const remainder = extractRemainderAfterDate(text, parsedDate.matchText);
+    const shouldSaveNote = hasExplicitNoteKw || !isPureQueryRemainder(remainder);
+
+    if (shouldSaveNote) {
+      const content = remainder || '（語音備註）';
+      const ds = parsedDate.dateStr;
+      const prev = state.notes[ds] || '';
+      lastNoteUndo = { dateStr: ds, prev };
+      state.notes[ds] = prev ? `${prev}\n${content}` : content;
+      saveState();
+      jumpToDate(ds, false);
+
+      const info = getDayInfo(ds);
+      let warn = '';
+      if (info.mktOff && info.porkOff) warn = `⚠️ 注意：${info.m}/${info.d} 當日為市場與豬肉攤「雙公休」！`;
+      else if (info.mktOff) warn = `⚠️ 注意：${info.m}/${info.d} 當日為市場公休（${info.mktReason}）！`;
+      else if (info.porkOff) warn = `⚠️ 注意：${info.m}/${info.d} 當日為豬肉攤公休！`;
+      else warn = getNextDayWarning(ds);
+
+      const body = `已同步記錄至 <b>${info.m}月${info.d}日（週${WEEKDAYS[info.wd]}）</b>：<br>「${escapeHtml(content)}」`;
+      showToast('✅ 已同步新增備註', body, warn,
+        `<button class="chip-btn" type="button" onclick="undoLastNote()">↩️ 復原</button>
+         <button class="chip-btn primary" type="button" onclick="hideToast();openDaySheet('${ds}')">查看當日</button>`, 9500);
+      speak(`已幫您備註${info.m}月${info.d}日，${content}。${warn ? warn.replace(/⚠️/g,'') : ''}`);
+      return;
+    }
+
+    const info = getDayInfo(parsedDate.dateStr);
+    jumpToDate(info.dateStr, false);
+    const statusText = summarizeStatus(info);
+    const warn = getNextDayWarning(info.dateStr);
+    const extraTags = [info.national, info.folk, info.solar].filter(Boolean).join('、');
+    showToast(`📅 ${info.y}年${info.m}月${info.d}日（週${WEEKDAYS[info.wd]}）`,
+      `${extraTags ? `節日/節氣：<b>${extraTags}</b><br>` : ''}${statusText}${info.note ? `<br>📝 備註：${escapeHtml(info.note)}` : ''}`,
+      warn,
+      `<button class="chip-btn primary" type="button" onclick="hideToast();openDaySheet('${info.dateStr}')">查看 / 備註</button>`, 8500);
+    speak(`${info.m}月${info.d}日星期${WEEKDAYS[info.wd]}，${stripHtml(statusText)}。${warn ? warn.replace(/⚠️/g,'') : ''}`);
+    return;
+  }
+
+  if (/連假/.test(text)) {
+    const now = new Date();
+    const refStr = now.getFullYear() === 2027 ? makeDateStr(now.getMonth(), now.getDate()) : '2027-01-01';
+    const nextLW = CAL_DATA.longWeekends.find(lw => lw.start >= refStr) || CAL_DATA.longWeekends[0];
+    jumpToDate(nextLW.start, false);
+    const listHtml = CAL_DATA.longWeekends.map(lw =>
+      `• <b>${lw.name}</b>：${lw.start.slice(5).replace('-','/')}～${lw.end.slice(5).replace('-','/')}（${lw.days}天）`
+    ).join('<br>');
+    showToast(`🗓️ 2027 連假查詢`, `最近連假為 <b>${nextLW.name}</b>（${nextLW.start.slice(5)}～${nextLW.end.slice(5)}，共${nextLW.days}天）<div style="margin-top:6px;font-size:12px;color:var(--text-sub);max-height:110px;overflow:auto">${listHtml}</div>`, '', '', 10000);
+    speak(`2027年最近的連假是${nextLW.name}，共${nextLW.days}天。`);
+    return;
+  }
+
+  const termMatch = findHolidayByName(text);
+  if (termMatch) {
+    const info = getDayInfo(termMatch.dateStr);
+    jumpToDate(termMatch.dateStr, false);
+    const statusText = summarizeStatus(info);
+    const warn = getNextDayWarning(termMatch.dateStr);
+    showToast(`📅 ${termMatch.label}`,
+      `${info.y}年 <b>${info.m}月${info.d}日（週${WEEKDAYS[info.wd]}）</b>，農曆${info.lunarMonth}${info.lunarDay}<br>${statusText}`,
+      warn,
+      `<button class="chip-btn primary" type="button" onclick="hideToast();openDaySheet('${info.dateStr}')">查看詳情</button>`, 9000);
+    speak(`${info.y}年${termMatch.label}是${info.m}月${info.d}日星期${WEEKDAYS[info.wd]}。${stripHtml(statusText)}。${warn ? warn.replace(/⚠️/g,'') : ''}`);
+    return;
+  }
+
+  const cleanKw = text.replace(/^(?:幫我)?(?:查詢|找一下|搜尋|找)/, '').trim();
+  const noteHits = Object.entries(state.notes).filter(([k, v]) => v.includes(cleanKw));
+  if (cleanKw && noteHits.length) {
+    const [ds, txt] = noteHits[0];
+    jumpToDate(ds, false);
+    const info = getDayInfo(ds);
+    showToast(`📝 找到備註（共 ${noteHits.length} 筆）`,
+      `<b>${info.m}月${info.d}日（週${WEEKDAYS[info.wd]}）</b>：${escapeHtml(txt)}`, '',
+      `<button class="chip-btn primary" type="button" onclick="hideToast();openDaySheet('${ds}')">開啟當日</button>`, 8000);
+    speak(`找到${info.m}月${info.d}日的備註：${txt}`);
+    return;
+  }
+
+  showToast('🤔 聽不太懂這句指令', `辨識內容：「${escapeHtml(text)}」<br>試著說「<b>1月28日蕭家道要1支雞</b>」、「<b>冬至是哪一天</b>」或「<b>12月5號有休假嗎</b>」`, '', '', 6500);
+}
+
+function stripHtml(h) { return h.replace(/<[^>]+>/g, ''); }
+
+function summarizeStatus(info) {
+  if (info.mktOff && info.porkOff) return `🔴 <b>雙公休</b>（市場：${info.mktReason}；豬肉攤公休）`;
+  if (info.mktOff) return `🟡 <b>市場公休</b>（${info.mktReason}），🟢 <b>豬肉攤照常營業</b>`;
+  if (info.porkOff) return `🟢 市場照常開市，🩷 <b>豬肉攤公休</b>`;
+  if (info.specialOpen) return `🟢 <b>照常開市</b>（${info.specialOpen}）`;
+  return `🟢 <b>沒有休假</b>，市場與豬肉攤皆照常營業`;
+}
+
+function findHolidayByName(text) {
+  const entries = [];
+  Object.entries(CAL_DATA.solar).forEach(([ds, name]) => entries.push({ dateStr: ds, label: name, kw: name }));
+  Object.entries(CAL_DATA.national).forEach(([ds, name]) => {
+    if (!name.includes('補假')) entries.push({ dateStr: ds, label: name, kw: name.replace('節','').replace('日','') });
+  });
+  Object.entries(CAL_DATA.folk).forEach(([ds, name]) => {
+    name.split('／').forEach(p => entries.push({ dateStr: ds, label: p, kw: p.replace('節','') }));
+  });
+  const aliases = [
+    ['過年','2027-02-06','農曆春節（初一）'],
+    ['大年初一','2027-02-06','農曆春節（初一）'],
+    ['初一','2027-02-06','農曆春節（初一）'],
+    ['二二八','2027-02-28','和平紀念日'],
+    ['228','2027-02-28','和平紀念日'],
+    ['普渡','2027-08-29','桃園市場普渡'],
+    ['聖誕','2027-12-25','行憲紀念日（聖誕節）'],
+    ['跨年','2027-01-01','元旦'],
+  ];
+  for (const [k, ds, lbl] of aliases) {
+    if (text.includes(k) && !(k === '初一' && /月/.test(text))) return { dateStr: ds, label: lbl };
+  }
+  entries.sort((a, b) => b.label.length - a.label.length);
+  for (const e of entries) {
+    if (text.includes(e.label) || (e.kw.length >= 2 && text.includes(e.kw))) {
+      return { dateStr: e.dateStr, label: e.label };
+    }
+  }
+  return null;
+}
+
+function undoLastNote() {
+  if (!lastNoteUndo) return;
+  const { dateStr, prev } = lastNoteUndo;
+  if (prev) state.notes[dateStr] = prev;
+  else delete state.notes[dateStr];
+  lastNoteUndo = null;
+  saveState();
+  renderCalendar(dateStr);
+  hideToast();
+  showToast('↩️ 已復原', '已還原該日的備註內容', '', '', 2200);
+}
+
+/* Search Modal */
+function openSearch() {
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">🔍 搜尋豬肉休、節氣、假日或備註</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <input type="text" id="searchInput" placeholder="輸入關鍵字，例：蕭家道、冬至、豬肉休息、連假..." oninput="runSearch(this.value)">
+    <div class="quick-chips">
+      <button class="chip-btn pork" type="button" onclick="setSearch('單純豬肉休息')">🩷 單純豬肉休息</button>
+      <button class="chip-btn" type="button" onclick="setSearch('冬至')">冬至</button>
+      <button class="chip-btn" type="button" onclick="setSearch('清明')">清明</button>
+      <button class="chip-btn" type="button" onclick="setSearch('端午')">端午</button>
+      <button class="chip-btn" type="button" onclick="setSearch('中元')">中元</button>
+      <button class="chip-btn" type="button" onclick="setSearch('中秋')">中秋</button>
+      <button class="chip-btn" type="button" onclick="setSearch('連假')">全部連假</button>
+      <button class="chip-btn" type="button" onclick="setSearch('普渡')">市場普渡</button>
+    </div>
+    <div class="search-list" id="searchResults"></div>
+  `, false);
+  setTimeout(() => {
+    const inp = document.getElementById('searchInput');
+    if (inp) inp.focus();
+    runSearch('');
+  }, 60);
+}
+
+function setSearch(kw) {
+  const inp = document.getElementById('searchInput');
+  if (inp) { inp.value = kw; runSearch(kw); }
+}
+
+function runSearch(q) {
+  const kw = (q || '').trim();
+  const box = document.getElementById('searchResults');
+  if (!box) return;
+  const items = [];
+  let headerHtml = '';
+
+  const isPorkFilter = /^(?:單純|只看|僅)?(?:豬肉(?:攤)?(?:休息|公休|休市|休)?|豬休|溫體豬(?:休息|公休|休)?)$/.test(kw);
+
+  if (isPorkFilter) {
+    let porkOnlyCount = 0;
+    for (let m = MIN_MONTH; m <= MAX_MONTH; m++) {
+      const days = new Date(2027, m + 1, 0).getDate();
+      for (let d = 1; d <= days; d++) {
+        const ds = makeDateStr(m, d);
+        const info = getDayInfo(ds);
+        if (!info.porkOff) continue;
+        const isOnlyPork = !info.mktOff;
+        if (isOnlyPork) porkOnlyCount++;
+        const labels = [info.national, info.folk, info.solar].filter(Boolean).join(' · ');
+        const tag = isOnlyPork ? '🩷 僅豬肉攤公休（市場照開）' : '🩷 豬肉攤公休（與市場雙休）';
+        items.push({
+          dateStr: ds,
+          title: `${info.m}/${info.d}（週${WEEKDAYS[info.wd]}）${labels ? ' ' + labels : ''}`,
+          sub: `${tag}${info.porkReason ? ' ｜ ' + info.porkReason : ''}${info.note ? ' ｜ 📝 ' + info.note : ''}`
+        });
+      }
+    }
+    headerHtml = `<div class="search-summary">🩷 2027 單純篩選「豬肉攤公休日」共 ${items.length} 天（已排除僅果菜市場休市的增休週四與普渡${porkOnlyCount > 0 ? `；其中 ${porkOnlyCount} 天為僅豬肉攤休` : ''}）</div>`;
+  } else {
+    if (!kw || kw.includes('連假')) {
+      CAL_DATA.longWeekends.forEach(lw => {
+        if (!kw || kw.includes('連假') || lw.name.includes(kw)) {
+          items.push({
+            dateStr: lw.start,
+            title: `🗓️ ${lw.name}（${lw.days}天）`,
+            sub: `${lw.start.slice(5).replace('-','/')} ～ ${lw.end.slice(5).replace('-','/')}`
+          });
+        }
+      });
+    }
+
+    if (kw) {
+      for (let m = MIN_MONTH; m <= MAX_MONTH; m++) {
+        const days = new Date(2027, m + 1, 0).getDate();
+        for (let d = 1; d <= days; d++) {
+          const ds = makeDateStr(m, d);
+          const info = getDayInfo(ds);
+          const pool = [info.solar, info.national, info.folk, info.mktReason, info.porkReason, info.specialOpen, info.note].join(' ');
+          if (pool.includes(kw)) {
+            const labels = [info.national, info.folk, info.solar].filter(Boolean).join(' · ');
+            const badge = info.mktOff && info.porkOff ? '雙休' : info.mktOff ? '市休' : info.porkOff ? '豬休' : '照常開市';
+            items.push({
+              dateStr: ds,
+              title: `${info.m}/${info.d}（週${WEEKDAYS[info.wd]}）${labels ? ' ' + labels : ''}`,
+              sub: `${badge}${info.note ? ' ｜ 📝 ' + info.note : ''}`
+            });
+          }
+        }
+      }
+    }
+  }
+
+  if (!items.length) {
+    box.innerHTML = '<div style="text-align:center;color:var(--text-sub);padding:20px 0">找不到符合的節日、節氣或備註</div>';
+    return;
+  }
+  const visible = isPorkFilter ? items : items.slice(0, 40);
+  box.innerHTML = headerHtml + visible.map(it => `
+    <div class="search-item" onclick="closeSheet();jumpToDate('${it.dateStr}',false);handleCommand('${it.dateStr.slice(5).replace('-','月')}日')">
+      <div><strong>${escapeHtml(it.title)}</strong><span>${escapeHtml(it.sub)}</span></div>
+      <span>›</span>
+    </div>
+  `).join('');
+}
+
+/* Overflow Menu */
+function openMenu() {
+  const noteCount = Object.keys(state.notes).length;
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">功能選單</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+
+    <div class="menu-sec" style="margin-top:2px">🔤 字體大小</div>
+    <div class="seg-group">
+      <button class="seg-btn ${state.fontSize==='normal'?'active':''}" style="font-size:14px" type="button" onclick="setFontSize('normal', true)">標準</button>
+      <button class="seg-btn ${state.fontSize==='large'?'active':''}" style="font-size:16.5px" type="button" onclick="setFontSize('large', true)">大字</button>
+      <button class="seg-btn ${state.fontSize==='xlarge'?'active':''}" style="font-size:19px" type="button" onclick="setFontSize('xlarge', true)">特大</button>
+      <button class="seg-btn ${state.fontSize==='xxlarge'?'active':''}" style="font-size:22px" type="button" onclick="setFontSize('xxlarge', true)">超大</button>
+    </div>
+
+    <button class="menu-item" type="button" onclick="openAllNotes()"><span>📝 檢視全部個人備註</span><small>${noteCount} 筆 ›</small></button>
+    <button class="menu-item" type="button" onclick="copyMonthForLine()"><span>📋 複製本月公休（傳 LINE）</span><small>${monthNum(state.month)}月 ›</small></button>
+    <button class="menu-item" type="button" onclick="setView(state.view === 'list' ? 'grid' : 'list');closeSheet()"><span>${state.view === 'list' ? '📅 改回月曆' : '📋 改成一天一行（大字好讀）'}</span><small>›</small></button>
+    <button class="menu-item" type="button" onclick="openInstallGuide()"><span>📲 加到手機主畫面教學</span><small>›</small></button>
+
+    <div class="menu-sec">資料備份（資料只存在這支手機，請定期備份）</div>
+    <button class="menu-item" type="button" onclick="copyBackup()"><span>📤 複製備份碼</span><small>貼到 LINE Keep 保存 ›</small></button>
+    <button class="menu-item" type="button" onclick="openRestore()"><span>📥 貼上備份碼還原</span><small>換手機／重裝用 ›</small></button>
+
+    <div class="menu-sec">系統管理</div>
+    <button class="menu-item" style="color:var(--red)" type="button" onclick="resetAllCustom()"><span>🔄 重置全年所有個人微調與備註</span><small>還原公版</small></button>
+  `, false);
+}
+
+function openAllNotes() {
+  const entries = Object.entries(state.notes).sort((a,b) => a[0].localeCompare(b[0]));
+  const body = entries.length
+    ? entries.map(([ds, txt]) => {
+        const info = getDayInfo(ds);
+        return `<div class="search-item" onclick="closeSheet();jumpToDate('${ds}',true)">
+          <div><strong>${info.y}/${info.m}/${info.d}（週${WEEKDAYS[info.wd]}）</strong><span>${escapeHtml(txt)}</span></div>
+          <span>編輯 ›</span>
+        </div>`;
+      }).join('')
+    : '<div style="text-align:center;color:var(--text-sub);padding:24px 0">目前還沒有任何個人備註。<br>點擊任一日期或按下方語音鍵即可新增！</div>';
+
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">📝 全部個人備註（${entries.length} 筆）</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <div class="search-list">${body}</div>
+  `, false);
+}
+
+// Resolves true only when the text really reached the clipboard.
+async function writeClipboard(str) {
+  const cap = getCapacitor();
+  if (cap && cap.Plugins && cap.Plugins.Clipboard) {
+    try { await cap.Plugins.Clipboard.write({ string: str }); return true; } catch (e) { console.warn('Clipboard plugin failed:', e); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(str); return true; } catch (e) { console.warn('navigator.clipboard failed:', e); }
+  }
+  return fallbackCopy(str);
+}
+function fallbackCopy(str) {
+  const ta = document.createElement('textarea');
+  ta.value = str;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy') === true; } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+// Copy and tell the user the real result. When copying fails, show the text so it can be copied by hand.
+async function copyText(str, okTitle, failTitle = '⚠️ 沒有複製成功') {
+  const ok = await writeClipboard(str);
+  if (ok) {
+    showToast(okTitle, '已複製到剪貼簿，可直接貼上 LINE！', '', '', 3000);
+  } else {
+    openSheet(`
+      <div class="sheet-header">
+        <div class="sheet-title">${escapeHtml(failTitle)}</div>
+        <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+      </div>
+      <div style="font-size:var(--fs-ui-sub);color:var(--text-sub);margin-bottom:8px">
+        手機不讓 App 自動複製。請在下面的框長按 →「全選」→「複製」，自己貼到 LINE。
+      </div>
+      <textarea id="manualCopyBox" readonly>${escapeHtml(str)}</textarea>
+    `, false);
+  }
+  return ok;
+}
+
+function copyMonthForLine() {
+  const m0 = state.month;
+  const days = new Date(2027, m0 + 1, 0).getDate();
+  const mkt = [], porkOnly = [], special = [];
+  for (let d = 1; d <= days; d++) {
+    const ds = makeDateStr(m0, d);
+    const info = getDayInfo(ds);
+    const label = `${monthNum(m0)}/${d}(${WEEKDAYS[info.wd]})`;
+    if (info.mktOff) mkt.push(label + (info.porkOff ? '' : '[豬肉有開]'));
+    else if (info.porkOff) porkOnly.push(label);
+    if (info.specialOpen) special.push(`${label} ${info.specialOpen}`);
+  }
+  const msg = `【${monthLabel(m0)} 中壢青果市場公休通知】\n🟡 市場休市：${mkt.join('、')}${porkOnly.length ? '\n🩷 僅豬肉攤休：' + porkOnly.join('、') : ''}${special.length ? '\n🟢 特別開市：' + special.join('、') : ''}`;
+  closeSheet();
+  copyText(msg, `📋 已複製 ${monthNum(m0)} 月公休`);
+}
+
+function resetAllCustom() {
+  if (!confirm('確定要清除全年所有手動修改的公休與個人備註，還原成 2027 公版嗎？')) return;
+  state.customMarket = {};
+  state.customPork = {};
+  state.notes = {};
+  saveState();
+  renderCalendar();
+  closeSheet();
+  showToast('🔄 已還原公版', '已恢復 2027 中壢青果市場 83 天與豬肉攤 64 天預設資料。', '', '', 3500);
+}
+
+
+
+/* =========================================================
+   MC_V1: BACKUP (資料只存在手機，靠備份碼搬家)
+   ========================================================= */
+const BACKUP_TAG = '市場行事曆備份';
+const OLD_BACKUP_TAG = '叫貨行事歷備份';   // 叫貨 App 的備份碼也能還原（只取行事曆部分）
+const BACKUP_VERSION = 1;
+function loadOrderHistory() { return []; }
+function dayOrdersHtml() { return ''; }
+function dueVendorsLine() { return ''; }
+function isPlainObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
+function isStr(x) { return typeof x === 'string'; }
+function checkCalState(s) {
+  if (!isPlainObj(s)) return '行事曆資料格式不對';
+  for (const k of ['customMarket', 'customPork', 'notes']) {
+    if (s[k] !== undefined && !isPlainObj(s[k])) return '行事曆的公休或備註格式不對';
+  }
+  for (const k of ['customMarket', 'customPork']) {
+    if (s[k] && !Object.values(s[k]).every(x => typeof x === 'boolean')) return '行事曆的手動公休格式不對';
+  }
+  if (s.notes && !Object.values(s.notes).every(isStr)) return '行事曆備註格式不對';
+  return '';
+}
+// Returns { ok:true, value:string, parsed } or { ok:false, error }.
+function validateBackup(raw) {
+  let obj;
+  try { obj = JSON.parse(raw); } catch (e) { return { ok: false, error: '這段文字不完整或不是備份碼（請從 { 開頭複製到 } 結尾）' }; }
+  if (!isPlainObj(obj) || (obj.tag !== BACKUP_TAG && obj.tag !== OLD_BACKUP_TAG)) return { ok: false, error: '這段文字不是市場行事曆的備份碼' };
+  if (!isPlainObj(obj.data)) return { ok: false, error: '備份碼裡沒有資料區' };
+  const val = obj.data[STORAGE_KEY];
+  if (!isStr(val)) return { ok: false, error: '備份碼裡沒有行事曆資料' };
+  let p;
+  try { p = JSON.parse(val); } catch (e) { return { ok: false, error: '備份碼裡的行事曆資料已損壞' }; }
+  const err = checkCalState(p);
+  if (err) return { ok: false, error: '備份碼有問題：' + err };
+  return { ok: true, value: val, parsed: p };
+}
+function backupSummary(p) {
+  const notes = p.notes ? Object.keys(p.notes).length : 0;
+  const edits = Object.keys(p.customMarket || {}).length + Object.keys(p.customPork || {}).length;
+  return `備註：${notes} 天\n自己改過的公休：${edits} 天`;
+}
+function makeBackupPayload() {
+  return JSON.stringify({ tag: BACKUP_TAG, v: BACKUP_VERSION, at: new Date().toISOString(), data: { [STORAGE_KEY]: localStorage.getItem(STORAGE_KEY) } });
+}
+function copyBackup() {
+  saveState();
+  const payload = makeBackupPayload();
+  closeSheet();
+  copyText(payload, '📤 已複製備份碼', '⚠️ 備份碼沒有複製成功');
+}
+function openRestore() {
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">📥 貼上備份碼還原</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <div style="font-size:var(--fs-ui-sub);color:var(--text-sub);margin-bottom:8px">
+      把之前「複製備份碼」得到的整段文字貼在下面。還原後，目前的備註和自己改過的公休會被備份內容取代。
+    </div>
+    <textarea id="restoreInput" placeholder="在這裡長按 → 貼上"></textarea>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn-full btn-primary" type="button" onclick="doRestore()">還原</button>
+    </div>
+  `, false);
+}
+function doRestore() {
+  const raw = (document.getElementById('restoreInput')?.value || '').trim();
+  const res = validateBackup(raw);
+  if (!res.ok) { alert(res.error + '\n\n目前的資料沒有被改動。'); return; }
+  if (!confirm('這份備份的內容：\n' + backupSummary(res.parsed) + '\n\n確定要用它取代目前的資料嗎？')) return;
+  const before = localStorage.getItem(STORAGE_KEY);
+  try {
+    // keep this phone's own display settings (font, view…), take data from the backup
+    const merged = Object.assign({}, JSON.parse(before || '{}'), { customMarket: res.parsed.customMarket || {}, customPork: res.parsed.customPork || {}, notes: res.parsed.notes || {} });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  } catch (e) {
+    try { if (before === null) localStorage.removeItem(STORAGE_KEY); else localStorage.setItem(STORAGE_KEY, before); } catch (e2) {}
+    alert('還原時存檔失敗（可能是手機空間不夠），原本的資料沒有改動。');
+    return;
+  }
+  try { sessionStorage.removeItem('m_inited'); } catch (e) {}
+  location.reload();
+}
+
+/* =========================================================
+   MC_V1: LIST VIEW (一天一行，長輩好讀)
+   ========================================================= */
+function setView(v) {
+  state.view = v === 'list' ? 'list' : 'grid';
+  document.body.classList.toggle('view-list', state.view === 'list');
+  const b = document.getElementById('viewBtn');
+  if (b) b.textContent = state.view === 'list' ? '📅' : '📋';
+  saveState();
+  renderCalendar();
+}
+function toggleView() {
+  setView(state.view === 'list' ? 'grid' : 'list');
+  showToast(state.view === 'list' ? '📋 一天一行' : '📅 月曆', state.view === 'list' ? '上下滑動看每一天，點一下可以寫備註。再按右上角 📅 可以換回月曆。' : '再按右上角 📋 可以換成一天一行。', '', null, 2600);
+}
+function renderList(flashDateStr) {
+  const m0 = state.month;
+  const days = new Date(2027, m0 + 1, 0).getDate();
+  const now = new Date();
+  const todayIdx = monthIndexOf(now.getFullYear(), now.getMonth() + 1);
+  const todayStr = todayIdx !== null ? makeDateStr(todayIdx, now.getDate()) : '';
+  let html = '';
+  for (let d = 1; d <= days; d++) {
+    const ds = makeDateStr(m0, d);
+    const info = getDayInfo(ds);
+    const pills = [];
+    if (info.mktOff && info.porkOff) pills.push('<span class="pill pill-both">市場＋豬肉 都休</span>');
+    else if (info.mktOff) pills.push('<span class="pill pill-mkt">市場休</span>');
+    else if (info.porkOff) pills.push('<span class="pill pill-pork">豬肉休</span>');
+    else if (info.specialOpen) pills.push('<span class="pill pill-open">照開</span>');
+    const labels = [info.national, info.folk, info.solar].filter(Boolean).join('・');
+    const cls = ['lrow'];
+    if (info.mktOff) cls.push('mkt-off');
+    if (info.isRed) cls.push('is-red');
+    if (ds === todayStr) cls.push('today');
+    if (ds === flashDateStr) cls.push('flash');
+    html += `<div class="${cls.join(' ')}" data-date="${ds}" onclick="openDaySheet('${ds}')">
+      <div class="ld"><b>${d}</b><small>週${WEEKDAYS[info.wd]}</small></div>
+      <div class="lc"><div class="lt">${pills.join('')}${labels ? `<span>${escapeHtml(labels)}</span>` : ''}<span class="lunar">農曆${info.lunarMonth}${info.lunarDay}</span></div>
+      ${info.note ? `<div class="ln">📝 ${escapeHtml(info.note)}</div>` : ''}</div></div>`;
+  }
+  const box = document.getElementById('calList');
+  box.innerHTML = html;
+  const target = box.querySelector(`[data-date="${flashDateStr || todayStr}"]`);
+  if (target) box.scrollTop = Math.max(0, target.offsetTop - 8);
+  else box.scrollTop = 0;
+}
+
+/* =========================================================
+   MC_V1: FIND (語音／文字找紀錄)
+   例：「幫我找蕭家道12月5日買了什麼」「蕭家道最近買了什麼」「12月5日有什麼」
+   ========================================================= */
+const FIND_VERB = /(找|查|搜|翻一下|看一下|看看)/;
+const FIND_ASK = /(買|訂|要|叫|拿|記|寫)(了|過)?(些)?(什麼|甚麼|啥|多少|幾)|什麼時候|哪一?天|哪幾天|幾號|上次|上一次|最近|有什麼|有啥|有哪些|記了什麼/;
+const FIND_FILLER = /(請|幫我|幫忙|麻煩|可以|能不能|找一下|找找|找|查一下|查查|查詢|查|搜尋|搜|翻一下|看一下|看看|一下|紀錄|記錄|備註|那天|當天|那一天|時候|什麼|甚麼|啥|東西|多少|幾號|幾|哪一天|哪天|哪幾天|哪些|上一次|上次|最近|有沒有|沒有|有|買了|買過|買|訂了|訂過|訂|要了|要過|要|叫了|叫過|叫|拿了|拿過|拿|記了|寫了|誰|是|的|了|過|些|嗎|呢|啊|吧|喔|哦|？|\?|，|,|。|！|!|、|\s)/g;
+// 語音常聽錯的同音字（左邊都當成同一個字比對）
+const SOUND_ALIKE = ['蕭肖小筱孝', '家佳加嘉傢', '道到導稻', '陳程成誠', '林琳霖', '張章彰', '黃煌皇', '王汪旺', '李里理', '吳武伍', '劉留柳', '許徐', '鄭正政', '謝蟹', '蔡菜才', '楊陽洋', '雞機', '蔥聰匆', '肉入'];
+const SOUND_MAP = (() => { const m = {}; SOUND_ALIKE.forEach(g => [...g].forEach(ch => { m[ch] = g[0]; })); return m; })();
+function soundNorm(t) { return [...t].map(ch => SOUND_MAP[ch] || ch).join(''); }
+
+function dateStrOf(dt) { return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`; }
+function inDataRange(ds) { return ds >= makeDateStr(MIN_MONTH, 1) && ds <= makeDateStr(MAX_MONTH, 31); }
+// Finds a date or date range in the sentence. Returns { from, to, matchText, label } or null.
+function parseFindDate(text) {
+  const md = parseMonthDay(text);
+  if (md) { const i = getDayInfo(md.dateStr); return { from: md.dateStr, to: md.dateStr, matchText: md.matchText, label: `${i.m}月${i.d}日` }; }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const rel = text.match(/大後天|前天|昨天|今天|明天|後天/);
+  if (rel) {
+    const off = { '前天': -2, '昨天': -1, '今天': 0, '明天': 1, '後天': 2, '大後天': 3 }[rel[0]];
+    const dt = new Date(today); dt.setDate(dt.getDate() + off);
+    const ds = dateStrOf(dt);
+    return { from: ds, to: ds, matchText: rel[0], label: rel[0] };
+  }
+  const wk = text.match(/(上上|上|這|本|下)?(?:個)?(?:禮拜|星期|週|周)([一二三四五六日天])/);
+  if (wk) {
+    const want = '日一二三四五六'.indexOf(wk[2] === '天' ? '日' : wk[2]);
+    const shift = { '上上': -14, '上': -7, '下': 7 }[wk[1]] || 0;
+    const dt = new Date(today);
+    const mondayOff = (dt.getDay() + 6) % 7;            // 以週一當一週的開始
+    dt.setDate(dt.getDate() - mondayOff + ((want + 6) % 7) + shift);
+    const ds = dateStrOf(dt);
+    return { from: ds, to: ds, matchText: wk[0], label: wk[0] };
+  }
+  const mm = text.match(/(這|本|上|下)個?月/);
+  if (mm) {
+    const dt = new Date(today.getFullYear(), today.getMonth() + ({ '上': -1, '下': 1 }[mm[1]] || 0), 1);
+    const end = new Date(dt.getFullYear(), dt.getMonth() + 1, 0);
+    return { from: dateStrOf(dt), to: dateStrOf(end), matchText: mm[0], label: mm[0] };
+  }
+  const mo = text.match(/([0-9]{1,2}|[一二三四五六七八九十]{1,3})\s*月(?:份)?/);
+  if (mo) {
+    const m = cnToNum(mo[1]);
+    if (m >= 1 && m <= 12) {
+      const y = (m === 12 && today.getFullYear() === 2026) ? 2026 : 2027;
+      const end = new Date(y, m, 0);
+      return { from: `${y}-${pad2(m)}-01`, to: dateStrOf(end), matchText: mo[0], label: `${m}月` };
+    }
+  }
+  return null;
+}
+function findKeyword(text, dateMatch) {
+  let t = dateMatch ? text.replace(dateMatch, ' ') : text;
+  t = t.replace(/(?:2026|2027|115|116)\s*年/g, ' ');
+  return t.replace(FIND_FILLER, '').trim();
+}
+function noteLines(from, to) {
+  const out = [];
+  Object.keys(state.notes).sort().forEach(ds => {
+    if ((from && ds < from) || (to && ds > to)) return;
+    String(state.notes[ds] || '').split(/\n|；|;/).map(x => x.trim()).filter(Boolean).forEach(line => out.push({ ds, line }));
+  });
+  return out;
+}
+// Returns { hits, fuzzy, matched } — fuzzy when only a sound-alike / one-wrong-character match was found.
+function matchLines(lines, kw) {
+  const exact = lines.filter(x => x.line.includes(kw));
+  if (exact.length) return { hits: exact, fuzzy: false, matched: kw };
+  const nk = soundNorm(kw);
+  let matched = '';
+  const fz = lines.filter(x => {
+    const nl = soundNorm(x.line);
+    let at = nl.indexOf(nk);
+    if (at < 0 && nk.length >= 3) {
+      for (let i = 0; i + nk.length <= nl.length; i++) {
+        let diff = 0;
+        if (nl[i] !== nk[0]) continue;   // 第一個字（通常是姓）要對，避免「林先生」找到「王先生」
+        for (let j = 1; j < nk.length && diff <= 1; j++) if (nl[i + j] !== nk[j]) diff++;
+        if (diff <= 1) { at = i; break; }
+      }
+    }
+    if (at >= 0 && !matched) matched = [...x.line].slice(at, at + [...nk].length).join('');
+    return at >= 0;
+  });
+  return { hits: fz, fuzzy: fz.length > 0, matched: matched || kw };
+}
+function markKw(line, kw) {
+  const e = escapeHtml(line);
+  const k = escapeHtml(kw);
+  return k ? e.split(k).join(`<mark>${k}</mark>`) : e;
+}
+function shortDate(ds) { const i = getDayInfo(ds); return `${i.m}/${i.d}（週${WEEKDAYS[i.wd]}）`; }
+function showFindResults(head, items, kw, heard, speakText) {
+  const list = items.slice(0, 60).map(x => `
+    <div class="find-item" onclick="closeSheet();openDaySheet('${x.ds}')">
+      <div class="fd">${shortDate(x.ds)}</div>
+      <div class="fl">${markKw(x.line, kw)}</div>
+    </div>`).join('');
+  openSheet(`
+    <div class="sheet-header">
+      <div class="sheet-title">🔍 找紀錄</div>
+      <button class="close-btn" type="button" onclick="closeSheet()">✕</button>
+    </div>
+    <div class="find-heard">聽到：「${escapeHtml(heard)}」</div>
+    <div class="find-head">${head}</div>
+    <div class="search-list">${list}</div>
+    ${items.length > 60 ? `<div class="find-heard">還有 ${items.length - 60} 筆，請說得更精準一點（例如加上日期）。</div>` : ''}
+  `, false);
+  speak(speakText);
+}
+function speakItems(items) {
+  return items.slice(0, 3).map(x => { const i = getDayInfo(x.ds); return `${i.m}月${i.d}日，${x.line}`; }).join('。');
+}
+function handleFind(text) {
+  const isFind = FIND_VERB.test(text) || FIND_ASK.test(text);
+  if (!isFind) return false;
+  if (/連假/.test(text)) return false;
+  if (findHolidayByName(text) && !/(買|訂|要|叫|拿|記)/.test(text)) return false;
+  const dr = parseFindDate(text);
+  const kw = findKeyword(text, dr && dr.matchText);
+  if (!kw) {
+    // 只有日期：「12月5日有什麼」→ 列出那幾天的備註；只是問休不休就交給原本的功能
+    if (!dr || !/(什麼|甚麼|啥|哪些|記|買|訂|要|叫|拿)/.test(text)) return false;
+    const items = noteLines(dr.from, dr.to);
+    if (!items.length) {
+      showToast(`📝 ${dr.label}沒有備註`, `${dr.label}還沒有記任何東西。`, '', '', 5000);
+      speak(`${dr.label}沒有備註`);
+      if (dr.from === dr.to && inDataRange(dr.from)) jumpToDate(dr.from, false);
+      return true;
+    }
+    showFindResults(`${dr.label}的備註，共 <b>${items.length}</b> 筆：`, items, '', text, `${dr.label}有${items.length}筆。${speakItems(items)}`);
+    return true;
+  }
+  const all = noteLines();
+  const inRange = dr ? all.filter(x => x.ds >= dr.from && x.ds <= dr.to) : all;
+  let r = matchLines(inRange, kw);
+  const fuzzyNote = r.fuzzy ? `找不到「${escapeHtml(kw)}」，你是要找「<b>${escapeHtml(r.matched)}</b>」嗎？<br>` : '';
+  if (r.hits.length) {
+    const items = dr ? r.hits : r.hits.slice().reverse();   // 沒說日期：新的在前面
+    const where = dr ? `${dr.label}` : '全部日子';
+    showFindResults(`${fuzzyNote}${where}找到「${escapeHtml(r.matched)}」<b>${items.length}</b> 筆：`, items, r.matched, text,
+      `${where}找到${r.matched}${items.length}筆。${speakItems(items)}`);
+    return true;
+  }
+  if (dr) {
+    const other = matchLines(all, kw);
+    if (other.hits.length) {
+      const items = other.hits.slice().reverse();
+      showFindResults(`${dr.label}沒有「${escapeHtml(kw)}」的紀錄。<br>其他日子有「${escapeHtml(other.matched)}」<b>${items.length}</b> 筆（新的在前面）：`, items, other.matched, text,
+        `${dr.label}沒有${kw}的紀錄。最近一次是${speakItems(items.slice(0, 1))}`);
+      return true;
+    }
+  }
+  showToast('🔍 找不到紀錄', `聽到：「${escapeHtml(text)}」<br>找不到「<b>${escapeHtml(kw)}</b>」${dr ? `（${dr.label}）` : ''}的備註。<br>可以試著說：「幫我找蕭家道12月5日買了什麼」或「蕭家道最近買了什麼」`, '', '', 9000);
+  speak(`找不到${kw}的紀錄`);
+  return true;
+}
+
+/* =========================================================
+   MC_V1: WELCOME + INSTALL (加到主畫面)
+   ========================================================= */
+const UA = navigator.userAgent || '';
+const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/i.test(UA);
+const IS_LINE = /\bLine\//i.test(UA);
+const IN_APP = IS_LINE || /FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|KAKAOTALK/i.test(UA);
+function isStandalone() {
+  try { if (window.matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}
+  return window.navigator.standalone === true;
+}
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; updateInstallStrip(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; updateInstallStrip(); });
+
+function openInBrowser() {
+  const u = new URL(location.href);
+  if (IS_LINE) { u.searchParams.set('openExternalBrowser', '1'); location.href = u.toString(); return; }
+  copyText(location.origin + location.pathname, '🔗 已複製網址', '⚠️ 沒有複製成功');
+  showToast('請用瀏覽器打開', `網址已複製。請打開 ${IS_IOS ? 'Safari' : 'Chrome'}，在上方網址列長按 → 貼上，就能加到主畫面。`, '', '', 9000);
+}
+function updateInstallStrip() {
+  const el = document.getElementById('installStrip');
+  if (!el) return;
+  const txt = document.getElementById('installText'), go = document.getElementById('installGo');
+  let show = !isStandalone() && !state.dismissedInstall && (IS_IOS || IS_ANDROID);
+  if (IN_APP && (IS_IOS || IS_ANDROID)) {
+    show = !isStandalone();
+    txt.textContent = `現在是在 ${IS_LINE ? 'LINE' : 'App'} 裡面打開，不能加到主畫面`;
+    go.textContent = IS_IOS ? '用 Safari 開' : '用 Chrome 開';
+    go.onclick = openInBrowser;
+  } else if (deferredInstall) {
+    txt.textContent = '把行事曆裝到手機，像 App 一樣一按就開';
+    go.textContent = '📲 安裝';
+    go.onclick = async () => { try { deferredInstall.prompt(); await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; updateInstallStrip(); };
+  } else {
+    txt.textContent = '加到主畫面，像 App 一樣一按就開';
+    go.textContent = '教我';
+    go.onclick = openInstallGuide;
+  }
+  el.classList.toggle('show', show);
+}
+function dismissInstall() {
+  state.dismissedInstall = true; saveState(); updateInstallStrip();
+  showToast('之後還是可以加', '右上角「⋯」選單裡有「加到手機主畫面教學」。', '', null, 3000);
+}
+function closeGuideArrow() { const a = document.getElementById('guideArrow'); if (a) a.remove(); }
+function openInstallGuide() {
+  closeGuideArrow();
+  let steps, title;
+  if (isStandalone()) {
+    openSheet(`<div class="sheet-header"><div class="sheet-title">📲 已經裝好了</div><button class="close-btn" type="button" onclick="closeSheet()">✕</button></div>
+      <div class="guide-step">你現在就是從主畫面打開的，不用再加一次 👍</div>`, false);
+    return;
+  }
+  if (IN_APP) {
+    title = `先換到 ${IS_IOS ? 'Safari' : 'Chrome'} 打開`;
+    steps = [`現在是在 ${IS_LINE ? 'LINE' : 'App'} 裡面打開，這裡不能加到主畫面。`,
+             `按下面的按鈕，會改用 ${IS_IOS ? 'Safari' : 'Chrome'} 打開這一頁。`,
+             '打開後，再照畫面上的教學加到主畫面。'];
+  } else if (IS_IOS) {
+    title = 'iPhone 加到主畫面（3 步）';
+    steps = ['按畫面<b>最下面</b>的 <span class="guide-ico">⋯</span>（如果看到 <span class="guide-ico">⬆</span> 分享，就按它）',
+             '按 <span class="guide-ico">⬆ 分享</span>，<b>往下滑</b>，按 <b>「加入主畫面」</b> <span class="guide-ico">＋</span>',
+             '按右上角 <b>「新增」</b>，回到桌面就會看到「市場行事曆」'];
+  } else {
+    title = '安卓加到主畫面（2 步）';
+    steps = ['按右上角的 <span class="guide-ico">⋮</span>',
+             '按 <b>「加到主畫面」</b> 或 <b>「安裝應用程式」</b>，再按「安裝／新增」'];
+  }
+  openSheet(`
+    <div class="sheet-header"><div class="sheet-title">📲 ${title}</div><button class="close-btn" type="button" onclick="closeSheet();closeGuideArrow()">✕</button></div>
+    ${steps.map((t, i) => `<div class="guide-step"><div class="guide-num">${i + 1}</div><div>${t}</div></div>`).join('')}
+    ${IN_APP ? `<button class="btn-full btn-primary" type="button" onclick="openInBrowser()">用 ${IS_IOS ? 'Safari' : 'Chrome'} 打開</button>` : ''}
+    ${!IN_APP && deferredInstall ? `<button class="btn-full btn-primary" type="button" onclick="closeSheet();document.getElementById('installGo').click()">📲 直接安裝</button>` : ''}
+    <div class="find-heard" style="margin-top:10px">裝好以後，資料一樣只存在這支手機。記得偶爾到「⋯ → 複製備份碼」存一份到 LINE Keep。</div>
+  `, false);
+  if (IS_IOS && !IN_APP) {
+    const a = document.createElement('div');
+    a.id = 'guideArrow'; a.className = 'guide-arrow'; a.textContent = '👇';
+    a.style.right = '14px';
+    document.body.appendChild(a);
+    setTimeout(closeGuideArrow, 15000);
+  }
+}
+function openWelcome() {
+  openSheet(`
+    <div class="sheet-header"><div class="sheet-title">👋 歡迎使用市場行事曆</div></div>
+    <div style="font-size:17px;margin-bottom:12px;line-height:1.5">請選一個看起來舒服的樣子（之後按右上角 <b>A+</b> 可以再換）：</div>
+    <button class="big-choice" type="button" onclick="chooseStyle('normal')"><b>📅 一般</b><span>月曆，一次看整個月</span></button>
+    <button class="big-choice elder" type="button" onclick="chooseStyle('elder')"><b>👀 大字</b><span>字很大、一天一行，查到的結果會唸出來</span></button>
+  `, false);
+}
+function chooseStyle(kind) {
+  state.welcomed = true;
+  if (kind === 'elder') { state.fontSize = 'xxlarge'; state.tts = true; state.view = 'list'; }
+  else { state.fontSize = 'normal'; state.view = 'grid'; }
+  applyFontSize(); updateTtsIcon();
+  closeSheet();
+  setView(state.view);
+  if (!isStandalone() && (IS_IOS || IS_ANDROID)) setTimeout(openInstallGuide, 350);
+}
+
+function enterTypeMode() {
+  vm.typeMode = true;
+  const el = document.getElementById('vcTranscript');
+  el.classList.remove('placeholder');
+  el.textContent = '';
+  el.contentEditable = 'true';
+  setVoiceModalStatus('點上面的框，再按鍵盤上的 🎤 說話（也可以直接打字），講完按「說完了」', false, false);
+  setTimeout(() => el.focus(), 150);
+}
+
+function exitTypeMode() {
+  if (!vm.typeMode) return;
+  vm.typeMode = false;
+  const el = document.getElementById('vcTranscript');
+  el.contentEditable = 'false';
+  el.blur();
+}
+
+/* Called by the order page (parent) */
+function calBack() {
+  if (document.getElementById('voiceOverlay').classList.contains('show')) { cancelVoiceModal(); return true; }
+  if (document.getElementById('overlay').classList.contains('show')) { closeSheet(); return true; }
+  if (document.getElementById('resultToast').classList.contains('show')) { hideToast(); return true; }
+  return false;
+}
+
+function calRefresh() {
+  closeSheet();
+  renderCalendar();
+}
+
+// Boot
+loadState();
+if (!('speechSynthesis' in window)) {
+  state.tts = false;
+  document.getElementById('ttsBtn').style.display = 'none';
+}
+document.body.classList.toggle('view-list', state.view === 'list');
+document.getElementById('viewBtn').textContent = state.view === 'list' ? '📅' : '📋';
+renderCalendar();
+updateInstallStrip();
+if (!state.welcomed) openWelcome();
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
