@@ -1959,6 +1959,32 @@ function parseMonthDay(text) {
   return null;
 }
 
+// WEEKDAY_V1：記備註時認得「今天、明天、後天、星期三、這週三、下週三」
+// 沒說「這／下」的星期幾：還沒過就是這週那天，今天就是今天，已經過了就是下週那天
+function parseRelNoteDate(text) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let dt = null, matchText = '';
+  const rel = text.match(/大後天|今天|明天|後天/);
+  const wk = text.match(/(下下|這|本|下)?(?:個)?(?:禮拜|星期|週|周)([一二三四五六日天])/);
+  if (wk) {
+    const want = '日一二三四五六'.indexOf(wk[2] === '天' ? '日' : wk[2]);
+    dt = new Date(today);
+    if (!wk[1]) dt.setDate(dt.getDate() + ((want - dt.getDay() + 7) % 7));
+    else {
+      const shift = { '下下': 14, '下': 7 }[wk[1]] || 0;
+      dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7) + ((want + 6) % 7) + shift);   // 以週一當一週的開始
+    }
+    matchText = wk[0];
+  } else if (rel) {
+    dt = new Date(today); dt.setDate(dt.getDate() + { '今天': 0, '明天': 1, '後天': 2, '大後天': 3 }[rel[0]]);
+    matchText = rel[0];
+  }
+  if (!dt) return null;
+  const idx = monthIndexOf(dt.getFullYear(), dt.getMonth() + 1);
+  if (idx === null) return null;
+  return { dateStr: makeDateStr(idx, dt.getDate()), matchText, word: matchText };
+}
+
 function extractRemainderAfterDate(text, matchText) {
   return text
     .replace(matchText, ' ')
@@ -1966,6 +1992,7 @@ function extractRemainderAfterDate(text, matchText) {
     .replace(/(?:新增備註|加備註|備註|記一下|記錄|記事|提醒我|提醒)/g, '')
     .replace(/^[：:，,、。\s]+|[：:，,、。\s]+$/g, '')
     .replace(/\s{2,}/g, ' ')
+    .replace(/([\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])/g, '$1')   // 日期在句子中間被拿掉時，不要留空格
     .trim();
 }
 
@@ -1983,7 +2010,7 @@ function handleCommand(rawText) {
   if (handleFind(text)) return;   // MC_V1: 「幫我找蕭家道12月5日買了什麼」
 
   const hasExplicitNoteKw = /(?:備註|記一下|記錄|記事|提醒)/.test(text);
-  const parsedDate = parseMonthDay(text);
+  const parsedDate = parseMonthDay(text) || parseRelNoteDate(text);
 
   if (parsedDate) {
     const remainder = extractRemainderAfterDate(text, parsedDate.matchText);
@@ -2005,7 +2032,8 @@ function handleCommand(rawText) {
       else if (info.porkOff) warn = `⚠️ 注意：${info.m}/${info.d} 當日為豬肉攤公休！`;
       else warn = getNextDayWarning(ds);
 
-      const body = `已同步記錄至 <b>${info.m}月${info.d}日（週${WEEKDAYS[info.wd]}）</b>：<br>「${escapeHtml(content)}」`;
+      const said = parsedDate.word ? `你說「${escapeHtml(parsedDate.word)}」→ ` : '';
+      const body = `已同步記錄至 ${said}<b>${info.m}月${info.d}日（週${WEEKDAYS[info.wd]}）</b>：<br>「${escapeHtml(content)}」<br><small>日期不對請按 ↩️ 復原</small>`;
       showToast('✅ 已同步新增備註', body, warn,
         `<button class="chip-btn" type="button" onclick="undoLastNote()">↩️ 復原</button>
          <button class="chip-btn primary" type="button" onclick="hideToast();openDaySheet('${ds}')">查看當日</button>`, 9500);
