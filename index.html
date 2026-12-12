@@ -766,6 +766,34 @@
     }
     .android-banner.show { display: flex; }
     .android-banner img { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; }
+    /* BAR_V2 下方按鈕：只有台斤計算留字 */
+    .bottom-bar .btn-search { flex: 15; font-size: 24px; }
+    .bottom-bar .btn-voice { flex: 30; font-size: 26px; }
+    .bottom-bar .btn-clear-month { flex: 15; font-size: 22px; position: relative; }
+    .btn-calc { flex: 40; height: 44px; border-radius: 999px; padding: 0 8px; border: 2px solid #2E9E5B; background: #EAF7EF; color: #1E6B3C; font-size: var(--fs-bar); font-weight: 900; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
+    [data-theme="dark"] .btn-calc { background: #163323; color: #9FE0B5; }
+    .clr-n { position: absolute; top: 2px; right: 8px; background: var(--wk-red-bg); color: #fff; font-size: 11px; font-weight: 900; border-radius: 999px; padding: 0 5px; line-height: 16px; }
+    /* LAND_V1 手機橫放：先看全月，兩指放大格子變大、夠高才顯示節氣與公休字 */
+    .cell.pork-off::after { content: ''; position: absolute; bottom: 3px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--pork-color); display: none; }
+    body.landscape .install-strip, body.landscape .remind-strip { padding-top: calc(3px + var(--safe-top)); padding-bottom: 3px; font-size: 13px; }
+    body.landscape .install-strip span, body.landscape #remindText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.landscape .install-strip .is-go, body.landscape .remind-strip .rm-week { padding: 3px 10px; font-size: 13px; }
+    body.landscape .install-strip .is-x, body.landscape .remind-strip .rm-x { font-size: 16px; padding: 0 6px; }
+    body.landscape .topbar { padding-top: 2px; padding-bottom: 2px; }
+    body.landscape .legend-bar { display: none; }
+    body.landscape .app { overflow: hidden; }
+    body.landscape .weekdays { flex-shrink: 0; }
+    body.landscape .weekdays .wk { padding: 2px 0; font-size: 13px; }
+    body.landscape .bottom-bar { padding-top: 4px; padding-bottom: calc(4px + var(--safe-bottom)); }
+    body.landscape .bottom-bar button { height: 34px !important; }
+    body.landscape .cal-viewport { overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+    body.landscape .cal-grid { width: calc(100% * var(--lz, 1)); height: calc(100% * var(--lz, 1)); }
+    body.landscape .cal-grid:not(.lz-sub) .sub-txt, body.landscape .cal-grid:not(.lz-pill) .cell-badges { display: none; }
+    body.landscape .cal-grid:not(.lz-pill) .cell.pork-off::after { display: block; }
+    body.landscape .cal-grid:not(.lz-sub) .cell { justify-content: center; padding: 0; }
+    body.landscape .cal-grid:not(.lz-sub) .day-num { font-size: clamp(14px, calc(var(--rowh, 40px) * 0.6), 30px); }
+    body.landscape .cal-grid:not(.lz-sub) .note-dot { top: 2px; right: 2px; width: 6px; height: 6px; }
+    .lz-hint { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 15px; font-weight: 800; z-index: 95; pointer-events: none; }
     /* CALC_V1 台斤試算 */
     .calc-wrap { flex: 1; overflow-y: auto; padding: calc(12px + var(--safe-top)) 16px calc(24px + var(--safe-bottom)); }
     .calc-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -818,7 +846,6 @@
       <button class="icon-btn" type="button" id="viewBtn" title="切換月曆／清單" onclick="toggleView()">📋</button>
       <button class="icon-btn" type="button" id="themeBtn" title="深淺色模式" onclick="toggleTheme()">🌙</button>
       <button class="icon-btn" type="button" id="ttsBtn" title="語音朗讀開關" onclick="toggleTTS()">🔊</button>
-      <button class="icon-btn" type="button" id="calcBtn" title="台斤試算" onclick="openCalc()">🧮</button>
       <button class="icon-btn" type="button" title="更多功能" onclick="openMenu()">⋯</button>
     </div>
   </header>
@@ -849,9 +876,10 @@
 
   <!-- Bottom Action Bar -->
   <footer class="bottom-bar">
-    <button class="btn-search" type="button" onclick="openSearch()">🔍 搜尋</button>
-    <button class="btn-voice" type="button" id="voiceBtn" onclick="openVoiceModal('home')">🎙️ 語音查／記</button>
-    <button class="btn-clear-month" type="button" id="clearMonthBtn" onclick="openClearMonthSheet()">🗑️ 清本月</button>
+    <button class="btn-search" type="button" aria-label="搜尋" title="搜尋" onclick="openSearch()">🔍</button>
+    <button class="btn-voice" type="button" id="voiceBtn" aria-label="語音查詢或記事" title="語音查／記" onclick="openVoiceModal('home')">🎙️</button>
+    <button class="btn-calc" type="button" id="calcBtn" onclick="openCalc()">⚖️ 台斤計算</button>
+    <button class="btn-clear-month" type="button" id="clearMonthBtn" aria-label="清除本月" title="清除本月" onclick="openClearMonthSheet()">🗑️</button>
   </footer>
 </div>
 
@@ -1045,7 +1073,7 @@ function updateClearMonthBtn() {
   const { noteKeys, editKeys } = getMonthCustomStats(state.month);
   const total = noteKeys.length + editKeys.length;
   btn.classList.toggle('has-data', total > 0);
-  btn.textContent = total > 0 ? `🗑️ 清本月(${total})` : '🗑️ 清本月';
+  btn.innerHTML = total > 0 ? `🗑️<small class="clr-n">${total}</small>` : '🗑️';
 }
 
 function getDayInfo(dateStr) {
@@ -1172,6 +1200,7 @@ function renderCalendar(flashDateStr = null) {
 
     const classes = ['cell'];
     if (info.mktOff) classes.push('mkt-off');
+    if (info.porkOff && !info.mktOff) classes.push('pork-off');
     if (info.isRed) classes.push('is-red');
     if (ds === todayStr) classes.push('today');
     if (ds === flashDateStr) classes.push('flash');
@@ -1190,6 +1219,7 @@ function renderCalendar(flashDateStr = null) {
       </div>`;
   }
   grid.innerHTML = html;
+  if (typeof landApply === 'function') landApply();
   if (state.view === 'list') renderList(flashDateStr);
   updateClearMonthBtn();
   if (typeof updateRemind === 'function') updateRemind();
@@ -1217,7 +1247,7 @@ function jumpToDate(dateStr, openDetail = false) {
   const grid = document.getElementById('calGrid');
   let startX = 0, startY = 0, dx = 0, tracking = false, lockedAxis = null;
 
-  const zoomedIn = () => !!(window.visualViewport && window.visualViewport.scale > 1.05);
+  const zoomedIn = () => !!(window.visualViewport && window.visualViewport.scale > 1.05) || (document.body.classList.contains('landscape') && land.z > 1.02);
   vp.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || zoomedIn()) { tracking = false; grid.style.transform = ''; return; }   // 兩指縮放或已放大時不換月
     startX = e.touches[0].clientX;
@@ -1326,16 +1356,16 @@ function openClearMonthSheet() {
   let actionsHtml = '';
   if (noteKeys.length > 0 && editKeys.length > 0) {
     actionsHtml = `
-      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'all')">清除 ${m0 + 1}月 全部（備註＋微調）</button>
-      <button class="btn-full btn-danger-outline" type="button" onclick="executeClearMonth(${m0}, 'notes')">只清除 ${m0 + 1}月 個人備註（${noteKeys.length} 筆）</button>
+      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'all')">清除 ${monthNum(m0)}月 全部（備註＋微調）</button>
+      <button class="btn-full btn-danger-outline" type="button" onclick="executeClearMonth(${m0}, 'notes')">只清除 ${monthNum(m0)}月 個人備註（${noteKeys.length} 筆）</button>
       <button class="btn-full btn-secondary" type="button" onclick="closeSheet()">取消</button>`;
   } else if (noteKeys.length > 0) {
     actionsHtml = `
-      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'notes')">確定清除 ${m0 + 1}月 全部備註（${noteKeys.length} 筆）</button>
+      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'notes')">確定清除 ${monthNum(m0)}月 全部備註（${noteKeys.length} 筆）</button>
       <button class="btn-full btn-secondary" type="button" onclick="closeSheet()">取消</button>`;
   } else {
     actionsHtml = `
-      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'all')">確定還原 ${m0 + 1}月 公休微調（${editKeys.length} 天）</button>
+      <button class="btn-full btn-primary" type="button" onclick="executeClearMonth(${m0}, 'all')">確定還原 ${monthNum(m0)}月 公休微調（${editKeys.length} 天）</button>
       <button class="btn-full btn-secondary" type="button" onclick="closeSheet()">取消</button>`;
   }
 
@@ -3002,6 +3032,67 @@ function calBack() {
   if (document.getElementById('resultToast').classList.contains('show')) { hideToast(); return true; }
   return false;
 }
+
+/* LAND_V1：手機橫放 */
+const land = { z: 1, pinch: null };
+const LAND_MQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 520px)') : null;
+function landApply() {
+  const on = !!(LAND_MQ && LAND_MQ.matches);
+  const was = document.body.classList.contains('landscape');
+  document.body.classList.toggle('landscape', on);
+  const grid = document.getElementById('calGrid');
+  if (!grid) return;
+  if (!on) { land.z = 1; grid.style.removeProperty('--lz'); grid.classList.remove('lz-sub', 'lz-pill'); landSyncWk(); return; }
+  if (!was) {
+    land.z = 1;
+    if (!sessionStorage.getItem('lz_hint')) {
+      sessionStorage.setItem('lz_hint', '1');
+      const h = document.createElement('div'); h.className = 'lz-hint'; h.textContent = '👆 兩指張開可以放大，看節氣和農曆';
+      document.body.appendChild(h); setTimeout(() => h.remove(), 3500);
+    }
+  }
+  grid.style.setProperty('--lz', land.z.toFixed(3));
+  const vp = document.getElementById('calViewport');
+  const rows = grid.classList.contains('rows-5') ? 5 : 6;
+  const rowH = (vp.clientHeight * land.z) / rows;
+  grid.style.setProperty('--rowh', rowH.toFixed(1) + 'px');
+  const big = document.documentElement.dataset.font === 'xxlarge' || document.documentElement.dataset.font === 'xlarge';
+  grid.classList.toggle('lz-sub', rowH >= (big ? 58 : 46));
+  grid.classList.toggle('lz-pill', rowH >= (big ? 80 : 64));
+  landSyncWk();
+}
+// 放大後星期列跟著月曆一起變寬、一起左右移，才對得上
+function landSyncWk() {
+  const wk = document.querySelector('.weekdays'), vp = document.getElementById('calViewport');
+  if (!wk || !vp) return;
+  const on = document.body.classList.contains('landscape') && land.z > 1.001;
+  wk.style.width = on ? `${land.z * 100}%` : '';
+  wk.style.transform = on ? `translateX(${-vp.scrollLeft}px)` : '';
+}
+(function initLandPinch() {
+  const vp = document.getElementById('calViewport');
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  vp.addEventListener('touchstart', e => {
+    if (!document.body.classList.contains('landscape') || e.touches.length !== 2) return;
+    const r = vp.getBoundingClientRect();
+    const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+    land.pinch = { d0: dist(e.touches), z0: land.z, cx, cy, gx: (vp.scrollLeft + cx) / land.z, gy: (vp.scrollTop + cy) / land.z };
+  }, { passive: true });
+  vp.addEventListener('touchmove', e => {
+    if (!land.pinch || e.touches.length !== 2) return;
+    e.preventDefault();   // 月曆這塊的兩指縮放由 App 自己處理
+    const p = land.pinch;
+    land.z = Math.min(3.5, Math.max(1, p.z0 * dist(e.touches) / p.d0));
+    landApply();
+    vp.scrollLeft = p.gx * land.z - p.cx;
+    vp.scrollTop = p.gy * land.z - p.cy;
+  }, { passive: false });
+  const end = e => { if (land.pinch && e.touches.length < 2) land.pinch = null; };
+  vp.addEventListener('touchend', end); vp.addEventListener('touchcancel', end);
+  vp.addEventListener('scroll', landSyncWk, { passive: true });
+  if (LAND_MQ) (LAND_MQ.addEventListener ? LAND_MQ.addEventListener('change', landApply) : LAND_MQ.addListener(landApply));
+  window.addEventListener('resize', landApply);
+})();
 
 /* CALC_V1：台斤試算。1 台斤 = 600 公克 = 16 兩。單價、重量算到小數 1 位無條件進位；總價無條件進位到整數元 */
 const calc = { order: [], auto: null };   // 最近輸入的欄位：'w' 重量、'p' 單價、't' 總價
