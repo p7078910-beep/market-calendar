@@ -1941,6 +1941,12 @@ function finishVoiceModal() {
     return;
   }
 
+  // 在某一天裡口述，但句子自己有說日期（例：「2月3號4月6號蕭家道各要1件」）→ 照句子裡的日期記
+  if (mode === 'note' && dateStr && (parseMonthDay(captured) || (parseMultiDates(captured) || { dates: [] }).dates.length >= 2)) {
+    closeSheet();
+    handleCommand(captured);
+    return;
+  }
   if (mode === 'note' && dateStr) {
     const ta = document.getElementById('dayNoteInput');
     if (ta) {
@@ -2075,7 +2081,7 @@ function parseMultiDates(text) {
     }
   }
   // 好幾個日期：月份可以省略（沿用前一個）
-  const seg = text.match(new RegExp(`(?:(?:2027|116)\\s*年\\s*)?${MD_N}\\s*(?:月|\\/)\\s*${MD_N}\\s*(?:號|日)?(?:\\s*${MD_SEP}+\\s*(?:${MD_N}\\s*(?:月|\\/)\\s*)?${MD_N}\\s*(?:號|日)?)+`));
+  const seg = text.match(new RegExp(`(?:(?:2027|116)\\s*年\\s*)?${MD_N}\\s*(?:月|\\/)\\s*${MD_N}\\s*(?:號|日)?(?:\\s*(?:${MD_SEP}+\\s*(?:${MD_N}\\s*(?:月|\\/)\\s*)?${MD_N}\\s*(?:號|日)?|${MD_N}\\s*(?:月|\\/)\\s*${MD_N}\\s*(?:號|日)?))+`));
   if (seg) {
     const items = [...seg[0].matchAll(new RegExp(`(?:(${MD_N})\\s*(?:月|\\/)\\s*)?(${MD_N})\\s*(號|日)?`, 'g'))].filter(x => x[0].trim() && !/^(?:2027|116)$/.test(x[2]));
     let month = null, out = [], matchText = seg[0];
