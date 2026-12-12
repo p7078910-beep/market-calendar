@@ -2621,7 +2621,8 @@ function updateInstallStrip() {
   const el = document.getElementById('installStrip');
   if (!el) return;
   const txt = document.getElementById('installText'), go = document.getElementById('installGo');
-  let show = !isStandalone() && !state.dismissedInstall && (IS_IOS || IS_ANDROID);
+  let hiddenNow = false; try { hiddenNow = sessionStorage.getItem('install_strip_hidden') === '1'; } catch (e) {}
+  let show = !isStandalone() && !hiddenNow && (IS_IOS || IS_ANDROID);
   if (IN_APP && (IS_IOS || IS_ANDROID)) {
     show = !isStandalone();
     txt.textContent = `現在是在 ${IS_LINE ? 'LINE' : 'App'} 裡面打開，不能加到主畫面`;
@@ -2639,7 +2640,8 @@ function updateInstallStrip() {
   el.classList.toggle('show', show);
 }
 function dismissInstall() {
-  state.dismissedInstall = true; saveState(); updateInstallStrip();
+  try { sessionStorage.setItem('install_strip_hidden', '1'); } catch (e) {}   // 只關這一次，下次打開還會提醒
+  updateInstallStrip();
   showToast('之後還是可以加', '右上角「⋯」選單裡有「加到手機主畫面教學」。', '', null, 3000);
 }
 function closeGuideArrow() { const a = document.getElementById('guideArrow'); if (a) a.remove(); }
@@ -2677,6 +2679,8 @@ function openInstallGuide() {
     ${steps.map((t, i) => `<div class="guide-step"><div class="guide-num">${i + 1}</div><div>${t}</div></div>`).join('')}
     ${IN_APP ? `<button class="btn-full btn-primary" type="button" onclick="openInBrowser()">用 ${IS_IOS ? 'Safari' : 'Chrome'} 打開</button>` : ''}
     ${!IN_APP && deferredInstall ? `<button class="btn-full btn-primary" type="button" onclick="closeSheet();document.getElementById('installGo').click()">📲 直接安裝</button>` : ''}
+    <button class="btn-full btn-secondary" type="button" style="margin-top:6px" onclick="closeSheet();closeGuideArrow()">我知道了</button>
+    ${!isStandalone() && !state.neverGuide ? `<div style="text-align:center;margin-top:8px"><a href="#" style="color:var(--text-sub);font-size:14px" onclick="state.neverGuide=true;saveState();closeSheet();closeGuideArrow();showToast('不會再自動跳出','需要時可以按上方橘色條或「⋯ → 加到手機主畫面教學」。','',null,3500);return false">不要再自動跳出這個教學</a></div>` : ''}
     <div class="find-heard" style="margin-top:10px">裝好以後，資料一樣只存在這支手機。記得偶爾到「⋯ → 複製備份碼」存一份到 LINE Keep。</div>
   `, false);
   if (IS_IOS && !IN_APP) {
@@ -2747,6 +2751,7 @@ document.getElementById('viewBtn').textContent = state.view === 'list' ? '📅' 
 renderCalendar();
 updateInstallStrip();
 if (!state.welcomed) openWelcome();
+else if (!isStandalone() && (IS_IOS || IS_ANDROID) && !state.neverGuide) setTimeout(openInstallGuide, 600);   // 還沒加到主畫面：每次用瀏覽器打開都提醒
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
