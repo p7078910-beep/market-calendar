@@ -386,6 +386,13 @@ async def main():
     check('note-mode: no date -> this day, qty fixed', (await page.evaluate("state.notes"))['2027-01-06']=='蕭家道要10件白菜')
     check('no errors note-mode', not errs); print(errs)
     await ctx.close()
+    # THANKS mail link
+    ctx, page, errs = await newpage(b, AND, "localStorage.setItem('market_cal_2027_v3',JSON.stringify({welcomed:true,neverGuide:true}));")
+    await page.evaluate("openMenu()"); await page.wait_for_timeout(200)
+    href = await page.get_attribute('#thanksLink','href')
+    check('thanks: mailto link in menu', href.startswith('mailto:amupingwei@gmail.com?subject=') and await page.is_visible('text=感謝作者'))
+    await page.locator('#thanksLink').scroll_into_view_if_needed(); await page.screenshot(path='/mnt/project-files/market-calendar-2026-12-12/thanks_menu.png')
+    await ctx.close()
     await b.close()
 asyncio.run(main()); srv.terminate()
 print(sum(1 for r in R if r[0]=='PASS'),'/',len(R))
